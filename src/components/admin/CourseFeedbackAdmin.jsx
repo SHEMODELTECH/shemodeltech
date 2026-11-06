@@ -10,7 +10,7 @@
 //
 // The list uses server-side counts (no downloading every rating); a course's
 // full detail loads when you open it.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import {
@@ -144,6 +144,13 @@ const CourseFeedbackAdmin = ({ isAdmin = false }) => {
   const [showEmpty, setShowEmpty] = useState(false);
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(null);
+  const listRef = useRef(null);
+  // Tapping a number at the top sorts the course list by it and scrolls there.
+  const showBy = (k) => {
+    setSort(k);
+    setOpen(null);
+    setTimeout(() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
 
   const load = useCallback(async () => {
     setRows(null);
@@ -215,6 +222,9 @@ const CourseFeedbackAdmin = ({ isAdmin = false }) => {
       views: (a, b) => b.views - a.views,
       enrolled: (a, b) => b.enrolled - a.enrolled,
       completed: (a, b) => b.completed - a.completed,
+      finish: (a, b) => (b.enrolled ? b.completed / b.enrolled : -1) - (a.enrolled ? a.completed / a.enrolled : -1) || b.enrolled - a.enrolled,
+      ratings: (a, b) => b.ratings - a.ratings || b.avg - a.avg,
+      comments: (a, b) => b.comments - a.comments,
       low: (a, b) => (a.ratings ? a.avg : 9) - (b.ratings ? b.avg : 9),
       high: (a, b) => b.avg - a.avg || b.ratings - a.ratings,
       name: (a, b) => a.title.localeCompare(b.title),
@@ -246,18 +256,20 @@ const CourseFeedbackAdmin = ({ isAdmin = false }) => {
       {totals && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {[
-            [short(totals.views), 'Course views'],
-            [short(totals.enrolled), 'Enrolments'],
-            [short(totals.completed), 'Completions'],
-            [totals.enrolled ? `${Math.round((totals.completed / totals.enrolled) * 100)}%` : '–', 'Finish rate'],
-            [totals.ratings ? `${totals.avg.toFixed(1)} ★` : '–', 'Average rating'],
-            [totals.ratings, 'Ratings'],
-            [totals.comments, 'Comments'],
-          ].map(([v, l]) => (
-            <div key={l} className="bg-white border border-gray-200 rounded-xl p-3">
+            [short(totals.views), 'Course views', 'views'],
+            [short(totals.enrolled), 'Enrolments', 'enrolled'],
+            [short(totals.completed), 'Completions', 'completed'],
+            [totals.enrolled ? `${Math.round((totals.completed / totals.enrolled) * 100)}%` : '–', 'Finish rate', 'finish'],
+            [totals.ratings ? `${totals.avg.toFixed(1)} ★` : '–', 'Average rating', 'high'],
+            [totals.ratings, 'Ratings', 'ratings'],
+            [totals.comments, 'Comments', 'comments'],
+          ].map(([v, l, k]) => (
+            <button key={l} type="button" onClick={() => showBy(k)} aria-pressed={sort === k}
+              title={`Show courses by ${l.toLowerCase()}`}
+              className={`text-left bg-white border rounded-xl p-3 transition hover:border-pink-400 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-500 ${sort === k ? 'border-pink-500 ring-1 ring-pink-500' : 'border-gray-200'}`}>
               <p className="text-2xl font-bold text-gray-900">{v}</p>
-              <p className="text-xs text-gray-500">{l}</p>
-            </div>
+              <p className="text-xs text-gray-500">{l} <span aria-hidden="true" className="text-pink-600">→</span></p>
+            </button>
           ))}
         </div>
       )}
@@ -279,7 +291,7 @@ const CourseFeedbackAdmin = ({ isAdmin = false }) => {
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row gap-2">
+      <div ref={listRef} className="flex flex-col sm:flex-row gap-2 scroll-mt-4">
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search courses"
           className="flex-1 min-w-0 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm focus:border-pink-500 focus:outline-none" />
         <select value={track} onChange={(e) => setTrack(e.target.value)} aria-label="Track" className="sm:w-56 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm">
@@ -291,6 +303,9 @@ const CourseFeedbackAdmin = ({ isAdmin = false }) => {
           <option value="views">Most viewed</option>
           <option value="enrolled">Most enrolled</option>
           <option value="completed">Most completed</option>
+          <option value="finish">Highest finish rate</option>
+          <option value="ratings">Most ratings</option>
+          <option value="comments">Most comments</option>
           <option value="low">Lowest rated first</option>
           <option value="high">Highest rated first</option>
           <option value="name">Name A–Z</option>

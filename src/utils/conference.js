@@ -28,7 +28,6 @@ export const PROGRAM = [
   ['workshops', 'Workshops', 'Hands-on sessions where you learn a skill and practise it on the day.'],
   ['leadership', 'Leadership Development', 'Interactive sessions on leading teams, communicating with confidence, and growing as a leader.'],
   ['pitch', 'Pitch Competition', 'Founders from our community pitch their ideas for prize money.'],
-  ['ministration', 'Ministration', 'A time of worship, encouragement, and reflection.'],
   ['networking', 'Networking & Career Fair', 'Meet organizations and people: partners, mentors, founders, and members from around the world.'],
 ];
 

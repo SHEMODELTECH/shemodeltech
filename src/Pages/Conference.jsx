@@ -21,7 +21,6 @@ const ICONS = {
   workshops: 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
   leadership: 'M13 10V3L4 14h7v7l9-11h-7z',
   pitch: 'M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z',
-  ministration: 'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z',
   networking: 'M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9',
 };
 const Icon = ({ k, className = 'w-6 h-6' }) => (
@@ -150,7 +149,7 @@ const Conference = () => {
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {PROGRAM.map(([k, title, desc]) => (
-                <div key={k} className={`rounded-2xl border p-6 flex flex-col ${k === 'networking' ? 'sm:col-span-2 lg:col-span-3' : ''} ${k === 'pitch' ? 'border-pink-200 bg-pink-50/60' : 'border-gray-200 bg-white'}`}>
+                <div key={k} className={`rounded-2xl border p-6 flex flex-col ${k === 'pitch' ? 'border-pink-200 bg-pink-50/60' : 'border-gray-200 bg-white'}`}>
                   <span className={`w-11 h-11 rounded-xl flex items-center justify-center ${k === 'pitch' ? 'bg-pink-600 text-white' : 'bg-gray-900 text-white'}`}><Icon k={k} /></span>
                   <h3 className="mt-4 text-lg font-bold text-gray-900">{title}</h3>
                   <p className="mt-2 text-sm text-gray-600 leading-relaxed">{desc}</p>
