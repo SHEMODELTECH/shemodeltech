@@ -196,6 +196,9 @@ export const deleteProjectActivity = async (projectId) => {
 export const withoutDeletedProjects = async (rows, { cleanUp = false } = {}) => {
   const ids = [...new Set(rows.map((r) => r.projectId).filter(Boolean))];
   const gone = new Set();
+  // Unpublished projects: hide their entries, but never delete them (they
+  // come back when the project is republished).
+  const hidden = new Set();
   // One 'in' query per 30 projects instead of a read per project; if a chunk's
   // query is refused, fall back to single reads for that chunk.
   for (let i = 0; i < ids.length; i += 30) {
@@ -204,6 +207,7 @@ export const withoutDeletedProjects = async (rows, { cleanUp = false } = {}) => 
       // eslint-disable-next-line no-await-in-loop
       const snap = await getDocs(query(collection(db, 'projects'), where(documentId(), 'in', chunk)));
       const found = new Set(snap.docs.map((d) => d.id));
+      snap.docs.forEach((d) => { if (d.data().unpublished === true) hidden.add(d.id); });
       chunk.forEach((id) => { if (!found.has(id)) gone.add(id); });
     } catch (_) {
       // eslint-disable-next-line no-await-in-loop
@@ -211,6 +215,7 @@ export const withoutDeletedProjects = async (rows, { cleanUp = false } = {}) => 
         try {
           const s = await getDoc(doc(db, 'projects', id));
           if (!s.exists()) gone.add(id);
+          else if (s.data().unpublished === true) hidden.add(id);
         } catch (_e) { /* can't tell: keep it */ }
       }));
     }
@@ -218,5 +223,5 @@ export const withoutDeletedProjects = async (rows, { cleanUp = false } = {}) => 
   if (cleanUp && gone.size) {
     rows.filter((r) => gone.has(r.projectId)).forEach((r) => deleteDoc(doc(db, 'activity', r.id)).catch(() => {}));
   }
-  return rows.filter((r) => !gone.has(r.projectId));
+  return rows.filter((r) => !gone.has(r.projectId) && !hidden.has(r.projectId));
 };

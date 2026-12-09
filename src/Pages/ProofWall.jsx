@@ -428,7 +428,7 @@ const ProofWall = () => {
         const snap = await getDocs(q(col(db, 'projects'), where('status', '==', 'active'), lim(filter === 'all' ? 6 : 200)));
         const list = snap.docs
           .map((d) => ({ id: d.id, ...d.data() }))
-          .filter((p) => p.applicationsOpen !== false);
+          .filter((p) => p.applicationsOpen !== false && p.unpublished !== true);
         if (active) setOpenProjects(list);
       } catch (e) {
         console.error('load open projects failed', e);

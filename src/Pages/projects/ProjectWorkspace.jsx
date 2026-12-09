@@ -17,6 +17,7 @@ import EmojiPicker from '../../components/EmojiPicker';
 import ReportButton from '../../components/ReportButton';
 import { teamForumLink, buildMentionables, findMentions, splitMentions, sendTeamNotices } from '../../utils/teamForum';
 import { getUserDocCached } from '../../utils/firestoreHelpers';
+import { isUnpublished } from '../../utils/projectPublishing';
 import { writeErrorMessage } from '../../utils/emailVerification';
 
 const formatTime = (ts) => {
@@ -211,8 +212,11 @@ const ProjectWorkspace = () => {
     || (currentUser.email && (project.members || []).includes(currentUser.email))
     || (project.observers || []).includes(currentUser.uid)
   ));
-  const canAccess = isTeamMember || isStaffUser === true;
-  const accessKnown = !!project && (isTeamMember || isStaffUser !== null);
+  // An unpublished project's workspace is closed to the team (staff only)
+  // until it is republished. Nothing in it is deleted.
+  const hiddenProject = isUnpublished(project);
+  const canAccess = (isTeamMember && !hiddenProject) || isStaffUser === true;
+  const accessKnown = !!project && ((isTeamMember && !hiddenProject) || isStaffUser !== null);
 
   // Team-only resources (meeting link, details link, notes) live in
   // projects/{id}/private/workspace. Older projects kept them on the project
@@ -710,6 +714,18 @@ const ProjectWorkspace = () => {
   if (!project) return <div className="text-center py-20"><p className="text-gray-900 font-semibold">Project not found</p></div>;
   // Not on this team: a short note instead of the workspace.
   if (!accessKnown) return <div className="flex items-center justify-center py-20"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-pink-600"></div></div>;
+  if (!canAccess && hiddenProject) return (
+    <div className="max-w-md mx-auto text-center py-16 px-4">
+      <h1 className="text-xl font-bold text-gray-900">This project is no longer available</h1>
+      <p className="text-gray-600 text-sm mt-2">
+        She Model Tech has taken it down for now. Your place on the team and everything in this workspace are kept,
+        and you'll get a notification and an email if it comes back.
+      </p>
+      <Link to="/my-workspaces" className="inline-block mt-5 bg-pink-600 hover:bg-pink-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg">
+        Back to my workspaces
+      </Link>
+    </div>
+  );
   if (!canAccess) return (
     <div className="max-w-md mx-auto text-center py-16 px-4">
       <h1 className="text-xl font-bold text-gray-900">This workspace is for the project team</h1>

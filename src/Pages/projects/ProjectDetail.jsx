@@ -35,6 +35,7 @@ import { writeErrorMessage } from '../../utils/emailVerification';
 import { addInterest, isInterested, recordLeadIntent } from '../../utils/projectInterest';
 import { ShareDialogButton, shareUrl } from '../../components/ShareButtons';
 import StaffProjectControls from '../../components/admin/StaffProjectControls';
+import { isUnpublished } from '../../utils/projectPublishing';
 
 const industryTracks = [
   { value: 'healthcare', label: 'Healthcare / Medical' },
@@ -482,6 +483,32 @@ const ProjectDetail = () => {
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-pink-500"></div>
         </div>
       </>
+    );
+  }
+
+  // Unpublished: only She Model Tech staff can open it. Wait for the role
+  // before deciding, so staff don't see a flash of "not available".
+  const staffViewer = ['admin', 'editor'].includes(memberProfile?.role);
+  if (project && isUnpublished(project) && currentUser && memberProfile === null) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#ffffff' }}>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-pink-500"></div>
+      </div>
+    );
+  }
+  if (project && isUnpublished(project) && !staffViewer) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: '#ffffff' }}>
+        <div className="text-center max-w-md">
+          <p className="text-gray-900 text-lg font-bold mb-2">This project is no longer available</p>
+          <p className="text-gray-500 text-sm mb-4">
+            She Model Tech has taken it down for now. If you were on the team or applied, your place is kept and we'll let you know if it comes back.
+          </p>
+          <Link to="/projects" className="text-pink-600 hover:text-pink-500 font-semibold text-sm">
+            Browse other projects
+          </Link>
+        </div>
+      </div>
     );
   }
 

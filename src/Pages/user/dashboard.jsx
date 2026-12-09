@@ -113,7 +113,8 @@ const DashboardOverview = () => {
             console.log('Led projects query skipped:', e.message);
           }
 
-          const all = [...byId.values()].filter((p) => p.reviewStatus !== 'rejected');
+          // Unpublished projects leave the dashboard until they're republished.
+          const all = [...byId.values()].filter((p) => p.reviewStatus !== 'rejected' && p.unpublished !== true);
           setSetupProjects(all.filter((p) => p.isLead && p.status === 'setup'));
           const projects = all
             .filter((p) => p.status === 'active' || (p.isLead && p.status === 'setup'))
@@ -137,7 +138,7 @@ const DashboardOverview = () => {
           }
           const completedList = completedDocs
             .map((d) => ({ id: d.id, ...d.data() }))
-            .filter((p) => p.status === 'completed');
+            .filter((p) => p.status === 'completed' && p.unpublished !== true);
           setCompletedProjects(completedList.slice(0, 5));
           // Use the larger of: projects-query count, or badge-derived count (set above).
           setStats((prev) => ({

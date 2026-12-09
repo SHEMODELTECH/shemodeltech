@@ -382,7 +382,9 @@ service cloud.firestore {
  // 3. Owner: full control of their own project. History arrays are
  // append-only, ownership is frozen, and closing the project needs
  // the owner plus at least one approved member.
+ // Only staff unpublish or republish a project (utils/projectPublishing.js).
  allow update: if isProjectOwner()
+ && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['unpublished', 'unpublishedAt', 'unpublishedBy', 'unpublishReason', 'republishedAt', 'republishedBy', 'publishHistory'])
  // Featuring a project is a Premium feature.
  && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['featured']) || isPremiumUser())
  // Leads can't change a project's title, description, problem, weekly plan, brief
@@ -440,9 +442,12 @@ service cloud.firestore {
 
  // 6. Application counter: up by one when someone applies (ProjectDetail.jsx).
  allow update: if isSignedIn() && changed(['applicationCount'])
+ && resource.data.get('unpublished', false) != true
  && request.resource.data.get('applicationCount', 0) == resource.data.get('applicationCount', 0) + 1;
 
- allow delete: if isSignedIn() && (resource.data.submitterId == myUid() || isAdmin());
+ // Admins only. Staff normally UNPUBLISH instead (keeps the team and
+ // applicants); a lead asks through a deletion request.
+ allow delete: if isAdmin();
 
  match /dispute_messages/{msgId} {
  allow read: if isSignedIn();
@@ -459,7 +464,9 @@ service cloud.firestore {
  // The team's discussion: only the team reads it and posts in it.
  match /forum/{msgId} {
  allow read: if onTeam();
- allow create: if onTeam() && request.resource.data.authorId == myUid() && isVerified();
+ // While a project is unpublished only staff can post.
+ allow create: if onTeam() && request.resource.data.authorId == myUid() && isVerified()
+ && (isReviewer() || get(/databases/$(database)/documents/projects/$(projectId)).data.get('unpublished', false) != true);
  allow update: if onTeam() && changed(['reactions', 'reactorInfo']);
  // Authors edit only the text, tags and edit time of their own post or reply.
  allow update: if isSignedIn() && resource.data.authorId == myUid()
@@ -1337,6 +1344,8 @@ service cloud.firestore {
  allow create: if isSignedIn()
  && request.resource.data.applicantUid == myUid()
  && request.resource.data.status == 'submitted'
+ // No new applications while a project is unpublished.
+ && get(/databases/$(database)/documents/projects/$(request.resource.data.projectId)).data.get('unpublished', false) != true
  // Everyone applying has told us their age group.
  && myUserDoc().get('ageGroup', null) in ['18plus', '13-17']
  && (get(/databases/$(database)/documents/projects/$(request.resource.data.projectId)).data.get('isPaid', false) != true

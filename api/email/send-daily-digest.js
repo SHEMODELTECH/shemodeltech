@@ -75,7 +75,8 @@ module.exports = async function handler(req, res) {
  // Pull all projects once and index by id.
  const projectsSnap = await db.collection('projects').get();
  const projects = {};
- projectsSnap.docs.forEach(d => { projects[d.id] = { id: d.id, ...d.data() }; });
+ // Unpublished projects are left out of every email until they're republished.
+ projectsSnap.docs.forEach(d => { if (d.data().unpublished !== true) projects[d.id] = { id: d.id, ...d.data() }; });
 
  // Pull all users (opted in or no preference set defaults to receiving reminders).
  const usersSnap = testTo

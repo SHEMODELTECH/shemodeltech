@@ -109,7 +109,8 @@ const ProjectOwnerDashboard = () => {
       }));
       if (dead || mySeq !== seq) return;
       list.sort((a, b) => (b.createdAt?.toDate?.() || 0) - (a.createdAt?.toDate?.() || 0));
-      setMyProjects(list);
+      // Unpublished projects are hidden from their lead too, until republished.
+      setMyProjects(list.filter((p) => p.unpublished !== true));
       setLoading(false);
     }, (err) => {
       console.error('Error loading your projects:', err);

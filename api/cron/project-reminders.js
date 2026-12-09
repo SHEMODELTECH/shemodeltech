@@ -386,6 +386,8 @@ module.exports = async (req, res) => {
  const processProject = async (docSnap) => {
  const project = { id: docSnap.id, ...docSnap.data() };
  const ref = docSnap.ref;
+ // Unpublished projects are paused: no reminders, no lead-health changes.
+ if (project.unpublished === true) { stats.skipped += 1; return; }
 
  try {
  // ---------- 4 & 5. Lead health (cheap, no email) ----------

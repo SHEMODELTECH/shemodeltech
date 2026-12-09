@@ -316,6 +316,39 @@ if (MODE !== 'orig') {
   for (const [name, who, fn, want] of cases) check(name, who, await attempt(fn), want);
 }
 
+// ---- Unpublish instead of delete (utils/projectPublishing.js) ----
+// Staff unpublish/republish; leads can't. While unpublished nobody new applies
+// or posts in the forum (staff still can). Only admins delete a project.
+if (MODE !== 'orig') {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const base = { projectTitle: 'Hidden app', submitterId: 'verU', members: ['oldU'], status: 'active', isPaid: false, applicationCount: 1 };
+    await setDoc(doc(db, 'projects', 'unpub'), { ...base, unpublished: true });
+    await setDoc(doc(db, 'projects', 'pub'), { ...base });
+    await setDoc(doc(db, 'projects', 'pubDel'), { ...base });
+    await setDoc(doc(db, 'projects', 'pubDel2'), { ...base });
+  });
+  const lead = () => ctxFor('verU', true).firestore();
+  const editor = () => ctxFor('newStaff', true).firestore();
+  const admin = () => ctxFor('staff1', true).firestore();
+  const other = () => ctxFor('bob', true).firestore();
+  const cases = [
+    ['unpublish: editor unpublishes a project', 'newStaff', () => updateDoc(doc(editor(), 'projects', 'pub'), { unpublished: true, unpublishedBy: 'e', publishHistory: arrayUnion({ action: 'unpublished' }) }), 'allowed'],
+    ['unpublish: editor republishes it', 'newStaff', () => updateDoc(doc(editor(), 'projects', 'pub'), { unpublished: false, publishHistory: arrayUnion({ action: 'republished' }) }), 'allowed'],
+    ['unpublish: lead unpublishes her own project', 'verU', () => updateDoc(doc(lead(), 'projects', 'pub'), { unpublished: true }), 'denied'],
+    ['unpublish: lead republishes her own project', 'verU', () => updateDoc(doc(lead(), 'projects', 'unpub'), { unpublished: false }), 'denied'],
+    ['unpublish: lead still edits other fields', 'verU', () => updateDoc(doc(lead(), 'projects', 'pub'), { leadDetails: 'Mondays' }), 'allowed'],
+    ['unpublish: application counter on unpublished project', 'bob', () => updateDoc(doc(other(), 'projects', 'unpub'), { applicationCount: increment(1) }), 'denied'],
+    ['unpublish: member applies to unpublished project', 'bob', () => addDoc(collection(other(), 'project_applications'), { projectId: 'unpub', applicantUid: 'bob', status: 'submitted' }), 'denied'],
+    ['unpublish: member posts in unpublished workspace', 'oldU', () => addDoc(collection(ctxFor('oldU', true).firestore(), 'projects', 'unpub', 'forum'), { authorId: 'oldU', text: 'hi' }), 'denied'],
+    ['unpublish: staff posts in unpublished workspace', 'staff1', () => addDoc(collection(admin(), 'projects', 'unpub', 'forum'), { authorId: 'staff1', text: 'hi' }), 'allowed'],
+    ['delete: lead deletes her own project', 'verU', () => deleteDoc(doc(lead(), 'projects', 'pubDel')), 'denied'],
+    ['delete: editor deletes a project', 'newStaff', () => deleteDoc(doc(editor(), 'projects', 'pubDel')), 'denied'],
+    ['delete: admin deletes a project', 'staff1', () => deleteDoc(doc(admin(), 'projects', 'pubDel2')), 'allowed'],
+  ];
+  for (const [name, who, fn, want] of cases) check(name, who, await attempt(fn), want);
+}
+
 // ---- Member directory (Talent Board and Search; written only by the server) ----
 if (MODE !== 'orig') {
   await env.withSecurityRulesDisabled(async (ctx) => {

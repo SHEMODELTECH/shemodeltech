@@ -52,7 +52,7 @@ const AnnouncementsAdmin = () => {
     if (f.audience === 'adults') return users.filter((u) => !u.isMinor);
     if (f.audience === 'leads') {
       // Only projects that are running (not every project ever made).
-      const ps = (await getDocs(query(collection(db, 'projects'), where('status', 'in', ['setup', 'active', 'overdue'])))).docs.map((d) => d.data());
+      const ps = (await getDocs(query(collection(db, 'projects'), where('status', 'in', ['setup', 'active', 'overdue'])))).docs.map((d) => d.data()).filter((p) => p.unpublished !== true);
       const leads = new Set(ps.map((p) => p.submitterId).filter(Boolean));
       return users.filter((u) => leads.has(u.uid));
     }

@@ -43,6 +43,7 @@ const Account = () => {
           activeSnap.docs.forEach(d => {
             const data = d.data();
             if (data.submitterId === currentUser.uid) return;
+            if (data.unpublished === true) return; // hidden while unpublished
             mProjects.push({
               id: d.id,
               title: data.projectTitle || data.title || 'Untitled',
@@ -58,6 +59,7 @@ const Account = () => {
           const ownerSnap = await getDocs(ownerQ);
           ownerSnap.docs.forEach(d => {
             const data = d.data();
+            if (data.unpublished === true) return; // hidden while unpublished
             oProjects.push({
               id: d.id,
               title: data.projectTitle || data.title || 'Untitled',

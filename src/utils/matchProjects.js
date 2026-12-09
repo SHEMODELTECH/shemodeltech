@@ -136,7 +136,7 @@ const loadOpenProjects = () => {
   ).then((snap) =>
     snap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
-      .filter((p) => p.reviewStatus !== 'rejected')
+      .filter((p) => p.reviewStatus !== 'rejected' && p.unpublished !== true)
   );
   openCache = { at: Date.now(), promise };
   // A failed read is not cached.

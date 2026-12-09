@@ -116,7 +116,8 @@ const ProjectVault = () => {
           } catch (e) { console.log('Staff vault query:', e.message); }
         }
 
-        const all = Array.from(involved.values());
+        // Unpublished projects leave members' workspaces (staff still see them).
+        const all = Array.from(involved.values()).filter((p) => staffViewer || p.unpublished !== true);
 
         // SELF-HEAL: a paid project where the owner marked everyone paid AND
         // every member confirmed should be 'completed'. If one is still stuck

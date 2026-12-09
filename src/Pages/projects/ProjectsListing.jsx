@@ -221,6 +221,8 @@ const ProjectsListing = () => {
           .map((d) => ({ id: d.id, ...d.data() }))
           // Rejected projects are dead - never show them on the board.
           .filter((p) => p.reviewStatus !== 'rejected')
+          // Unpublished projects are hidden from the board (staff see them in Admin).
+          .filter((p) => p.unpublished !== true)
           // Newest first, sorted in JS (handles missing createdAt gracefully).
           .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
         setSmtProjects(list);

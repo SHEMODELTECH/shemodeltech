@@ -24,6 +24,7 @@ import { TEACH_TRACKS, decideTeacherApplication, listTeacherApplications, setTea
 import { deleteTeacherCourse, listTeacherCourses, reviewStatus } from '../../utils/teacherCourses';
 import NoteDialog, { friendlyError } from '../../components/NoteDialog';
 import { deleteProjectActivity } from '../../utils/activityFeed';
+import { isUnpublished, republishProject, unpublishProject } from '../../utils/projectPublishing';
 import ProofWallAdmin from '../../components/admin/ProofWallAdmin';
 import ReportsAdmin from '../../components/admin/ReportsAdmin';
 import LearnersAdmin from '../../components/admin/LearnersAdmin';
@@ -340,19 +341,26 @@ const AdminPanel = ({ only = null, bare = false }) => {
   }, [tab, isAdmin]);
 
   const approveDeletion = async (req) => {
-    if (!window.confirm(`Delete "${req.projectTitle}"? This permanently removes the project.`))
+    // Approving a lead's request unpublishes the project instead of deleting
+    // it: the team, applicants and history are kept, and it can come back.
+    if (!window.confirm(`Unpublish "${req.projectTitle}"? Members will no longer see it. Everything is kept, and you can republish it from Projects > Unpublished.`))
       return;
     try {
-      await deleteDoc(doc(db, 'projects', req.projectId));
-      deleteProjectActivity(req.projectId); // its Proof Wall entries too
+      await unpublishProject(
+        { id: req.projectId, projectTitle: req.projectTitle, ...(projects.find((x) => x.id === req.projectId) || {}) },
+        { uid: currentUser.uid, email: currentUser.email },
+        { reason: req.reason || 'Lead asked to remove it' }
+      );
+      setProjects((prev) => prev.map((x) => (x.id === req.projectId ? { ...x, unpublished: true } : x)));
       await updateDoc(doc(db, 'deletionRequests', req.id), {
         status: 'approved',
+        outcome: 'unpublished',
         resolvedAt: new Date(),
       });
       setDeletionReqs((prev) => prev.filter((r) => r.id !== req.id));
     } catch (e) {
       console.error('approveDeletion', e);
-      alert('Could not delete the project.');
+      alert('Could not unpublish the project.');
     }
   };
 
@@ -724,9 +732,44 @@ const AdminPanel = ({ only = null, bare = false }) => {
     }
   };
 
-  const deleteProject = async (p) => {
-    if (!window.confirm(`Delete project "${p.projectTitle || p.title}"? This cannot be undone.`))
+  // Admins and editors unpublish a project instead of deleting it: members
+  // stop seeing it, but the team, applicants and all its data are kept.
+  const unpublishOne = async (p) => {
+    const reason = window.prompt(
+      `Unpublish "${p.projectTitle || p.title}"?\n\nMembers will no longer see it anywhere. The team, applicants and everything else are kept, and you can republish it from Projects > Unpublished.\n\nReason (optional, staff only):`,
+      ''
+    );
+    if (reason === null) return;
+    try {
+      await unpublishProject(p, { uid: currentUser.uid, email: currentUser.email }, { reason: reason.trim() });
+      setProjects((prev) => prev.map((x) => (x.id === p.id ? { ...x, unpublished: true, unpublishReason: reason.trim() || null } : x)));
+      toast.success('Project unpublished. The team has been told it is no longer available.');
+    } catch (e) {
+      console.error(e);
+      toast.error('Unpublish failed.');
+    }
+  };
+
+  const republishOne = async (p) => {
+    if (!window.confirm(`Republish "${p.projectTitle || p.title}"? It will show up again for members, and the team and applicants will get a notification and an email.`))
       return;
+    try {
+      setProjects((prev) => prev.map((x) => (x.id === p.id ? { ...x, unpublished: false } : x)));
+      const told = await republishProject(p, { uid: currentUser.uid, email: currentUser.email });
+      toast.success(`Project republished. ${told} ${told === 1 ? 'person was' : 'people were'} told.`);
+    } catch (e) {
+      console.error(e);
+      setProjects((prev) => prev.map((x) => (x.id === p.id ? { ...x, unpublished: true } : x)));
+      toast.error('Republish failed.');
+    }
+  };
+
+  // Permanent delete stays for admins, but only for a project that is already
+  // unpublished, so nothing is deleted by accident.
+  const deleteForever = async (p) => {
+    const title = p.projectTitle || p.title || 'Untitled';
+    const typed = window.prompt(`Permanently delete "${title}"? This cannot be undone (only a nightly backup could bring it back).\n\nType DELETE to confirm:`, '');
+    if (typed !== 'DELETE') return;
     try {
       await deleteDoc(doc(db, 'projects', p.id));
       deleteProjectActivity(p.id); // its Proof Wall entries too
@@ -785,13 +828,17 @@ const AdminPanel = ({ only = null, bare = false }) => {
   );
 
   // Manage projects tabs: running projects only under Active.
-  const activeProjects = projects.filter((p) => p.status !== 'completed' && !isSoonProject(p));
-  const soonCount = projects.filter((p) => p.status !== 'completed' && isSoonProject(p)).length;
+  // Unpublished projects only show under their own tab.
+  const publishedProjects = projects.filter((p) => !isUnpublished(p));
+  const unpublishedProjects = projects.filter(isUnpublished);
+  const activeProjects = publishedProjects.filter((p) => p.status !== 'completed' && !isSoonProject(p));
+  const soonCount = publishedProjects.filter((p) => p.status !== 'completed' && isSoonProject(p)).length;
   const viewTabs = [
     ['review', `Projects to review (${reviewProjects.length})`],
     ['soon', `Coming soon (${soonCount})`],
     ['active', `Active (${activeProjects.length})`],
     ['applications', `Applications${appCount === null ? '' : ` (${appCount})`}`],
+    ['unpublished', `Unpublished (${unpublishedProjects.length})`],
   ];
 
   return (
@@ -1107,7 +1154,7 @@ const AdminPanel = ({ only = null, bare = false }) => {
         </div>
       )}
 
-      {!loadingData && tab === 'projects' && showView('soon') && <ComingSoonProjects projects={projects} />}
+      {!loadingData && tab === 'projects' && showView('soon') && <ComingSoonProjects projects={publishedProjects} />}
       {!loadingData && tab === 'projects' && only === 'projects' && view === 'applications' && <LeadApplicationReview bare />}
 
       {/* Leads asking for more people on a paid project; staff approve how many. */}
@@ -1293,12 +1340,12 @@ const AdminPanel = ({ only = null, bare = false }) => {
                   >
                     Edit
                   </button>
-                  {isAdmin && (
+                  {isReviewer && (
                     <button
-                      onClick={() => deleteProject(p)}
+                      onClick={() => unpublishOne(p)}
                       className="text-red-500 text-xs font-semibold"
                     >
-                      Delete
+                      Unpublish
                     </button>
                   )}
                 </div>
@@ -1310,6 +1357,39 @@ const AdminPanel = ({ only = null, bare = false }) => {
               className="w-full text-sm font-semibold text-pink-700 bg-white border border-gray-200 rounded-lg py-2.5 hover:bg-pink-50">
               Show more projects
             </button>
+          )}
+        </div>
+      )}
+
+      {!loadingData && tab === 'projects' && showView('unpublished') && (
+        <div className="space-y-2">
+          <h3 className="text-gray-900 font-bold mb-1">Unpublished projects ({unpublishedProjects.length})</h3>
+          <p className="text-gray-500 text-xs mb-2">
+            Hidden from members. The team, applicants and all project data are kept. Republish to show it again and notify everyone.
+          </p>
+          {unpublishedProjects.length === 0 ? (
+            <p className="text-gray-400 text-sm">No unpublished projects.</p>
+          ) : (
+            unpublishedProjects.map((p) => (
+              <div key={p.id} className="flex items-center justify-between gap-3 bg-white border border-gray-200 rounded-lg p-3">
+                <div className="min-w-0">
+                  <p className="text-gray-900 text-sm font-medium truncate">{p.projectTitle || p.title || 'Untitled'}</p>
+                  <p className="text-gray-400 text-xs">
+                    {(p.members || []).length} {(p.members || []).length === 1 ? 'member' : 'members'} · {(p.status || 'unknown').replace('_', ' ')}
+                    {p.unpublishedBy ? ` · unpublished by ${p.unpublishedBy}` : ''}
+                    {p.unpublishedAt ? ` on ${fmtDate(p.unpublishedAt)}` : ''}
+                  </p>
+                  {p.unpublishReason && <p className="text-gray-600 text-xs mt-0.5">Reason: {p.unpublishReason}</p>}
+                </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <button onClick={() => navigate(`/projects/${p.id}`)} className="text-pink-600 text-xs font-semibold">View</button>
+                  <button onClick={() => republishOne(p)} className="text-green-700 text-xs font-semibold">Republish</button>
+                  {isAdmin && (
+                    <button onClick={() => deleteForever(p)} className="text-red-500 text-xs font-semibold">Delete forever</button>
+                  )}
+                </div>
+              </div>
+            ))
           )}
         </div>
       )}
@@ -1348,7 +1428,7 @@ const AdminPanel = ({ only = null, bare = false }) => {
                       onClick={() => approveDeletion(r)}
                       className="text-red-500 text-xs font-semibold"
                     >
-                      Approve &amp; Delete
+                      Approve &amp; Unpublish
                     </button>
                   </div>
                 </div>

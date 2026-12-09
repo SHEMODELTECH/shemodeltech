@@ -243,7 +243,7 @@ const UserProfile = () => {
             const done = new Map();
             const collect = (snap) => snap.docs.forEach(d => {
               const p = d.data();
-              if (p.status === 'completed' && !done.has(d.id)) {
+              if (p.status === 'completed' && p.unpublished !== true && !done.has(d.id)) {
                 done.set(d.id, {
                   id: d.id,
                   title: p.projectTitle || p.title || 'Project',

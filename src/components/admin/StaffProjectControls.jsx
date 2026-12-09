@@ -5,6 +5,8 @@
 //     lead so the project goes back to "needs a lead".
 //  2. Applicants: approve or decline people who applied to join, at any time,
 //     including after a lead is assigned.
+//  3. Visibility: unpublish the project (hidden from members, everything
+//     kept) or republish it (shown again, team and applicants notified).
 //
 // firestore.rules already allow both for isReviewer() (projects update and
 // project_applications update). This file only adds the buttons.
@@ -31,6 +33,7 @@ import {
   reassignLead,
   removeLead,
 } from '../../utils/leadHealth';
+import { isUnpublished, republishProject, unpublishProject } from '../../utils/projectPublishing';
 
 const box = 'rounded-xl border border-gray-200 bg-white p-4 mb-4';
 const btn = 'text-xs font-semibold px-3 py-1.5 rounded-lg disabled:opacity-50';
@@ -196,13 +199,50 @@ export default function StaffProjectControls({ project, currentUser, onChanged }
       'Application declined.'
     );
 
+  const unpublish = () =>
+    run(
+      'unpub',
+      async () => {
+        const why = window.prompt(
+          `Unpublish "${project.projectTitle}"?\n\nMembers will no longer see it anywhere. The team, applicants and everything else are kept.\n\nReason (optional, staff only):`,
+          ''
+        );
+        if (why === null) throw new Error('Cancelled.');
+        await unpublishProject(project, reviewer, { reason: why.trim() });
+      },
+      'Project unpublished. The team has been told it is no longer available.'
+    );
+
+  const republish = () =>
+    run(
+      'repub',
+      async () => {
+        if (!window.confirm(`Republish "${project.projectTitle}"? It shows up again for members, and the team and applicants get a notification and an email.`))
+          throw new Error('Cancelled.');
+        await republishProject(project, reviewer);
+      },
+      'Project republished. The team and applicants have been told.'
+    );
+
   if (!project) return null;
+  const hidden = isUnpublished(project);
   const pending = apps.filter((a) => a.status === 'submitted');
 
   return (
     <div className="mb-6 rounded-xl border border-pink-200 bg-pink-50/40 p-4">
+      {hidden && (
+        <div className="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 flex flex-col sm:flex-row sm:items-center gap-2">
+          <p className="text-xs text-amber-900 flex-1">
+            <strong>Unpublished.</strong> Members can't see this project. The team and applicants are kept.
+            {project.unpublishReason ? ` Reason: ${project.unpublishReason}` : ''}
+          </p>
+          <button type="button" onClick={republish} disabled={busy === 'repub'} className={`${btn} bg-green-600 hover:bg-green-700 text-white`}>
+            {busy === 'repub' ? 'Republishing…' : 'Republish'}
+          </button>
+        </div>
+      )}
       <button type="button" onClick={() => setOpen((o) => !o)} className="text-sm font-bold text-gray-900 flex items-center gap-2">
-        <span>{open ? '▾' : '▸'}</span> Staff controls (She Model Tech): lead and applicants
+        <span>{open ? '▾' : '▸'}</span> Staff controls (She Model Tech): lead, applicants and visibility
       </button>
 
       {open && (
@@ -323,6 +363,25 @@ export default function StaffProjectControls({ project, currentUser, onChanged }
                   </li>
                 ))}
               </ul>
+            )}
+          </div>
+
+          {/* VISIBILITY */}
+          <div className={box}>
+            <p className="text-sm font-bold text-gray-900 mb-1">Visibility</p>
+            <p className="text-xs text-gray-600 mb-3">
+              {hidden
+                ? 'Unpublished: hidden from members. Republish to show it in everyone\'s workspace again and notify the team and applicants by notification and email.'
+                : 'Published. Unpublish to hide it from members without deleting anything: the team, applicants and history are kept.'}
+            </p>
+            {hidden ? (
+              <button type="button" onClick={republish} disabled={busy === 'repub'} className={`${btn} bg-green-600 hover:bg-green-700 text-white`}>
+                {busy === 'repub' ? 'Republishing…' : 'Republish'}
+              </button>
+            ) : (
+              <button type="button" onClick={unpublish} disabled={busy === 'unpub'} className={`${btn} border border-red-300 text-red-700 hover:bg-red-50`}>
+                {busy === 'unpub' ? 'Unpublishing…' : 'Unpublish'}
+              </button>
             )}
           </div>
         </div>

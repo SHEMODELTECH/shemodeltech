@@ -95,7 +95,7 @@ const EventActions = ({ e, reg, currentUser, onChange, onRegistered, share = nul
     setDemoOpen(true);
     if (myProjects) return;
     const s = await getDocs(query(collection(db, 'projects'), where('members', 'array-contains', currentUser.uid))).catch(() => null);
-    setMyProjects((s?.docs || []).map((d) => ({ id: d.id, title: d.data().projectTitle || d.data().title || 'My project' })));
+    setMyProjects((s?.docs || []).filter((d) => d.data().unpublished !== true).map((d) => ({ id: d.id, title: d.data().projectTitle || d.data().title || 'My project' })));
   };
 
   const doRegister = async (present = false) => {

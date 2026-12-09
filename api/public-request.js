@@ -51,7 +51,7 @@ const shareCard = async (req, res) => {
         description = `${CATEGORY[d.category] || 'Event'} · ${when} · Online · Free. ${String(d.description || '').slice(0, 160)}`;
         if (d.imageUrl) image = d.imageUrl;
         target = `${SITE}/events/${id}`;
-      } else if (kind === 'p' && d && ['active', 'lead_recruitment', 'setup'].includes(d.status) && !d.isCompanyPost && d.reviewStatus !== 'rejected') {
+      } else if (kind === 'p' && d && ['active', 'lead_recruitment', 'setup'].includes(d.status) && !d.isCompanyPost && d.reviewStatus !== 'rejected' && d.unpublished !== true) {
         title = `${d.projectTitle || d.title || 'A project'} · She Model Tech`;
         description = `Join a team and build it for real. ${String(d.projectDescription || d.description || '').slice(0, 180)}`;
         target = `${SITE}/projects?p=${id}`;
@@ -85,7 +85,7 @@ const shareCard = async (req, res) => {
 // 17) appear as "A She Model Tech member", without their name or photos.
 // /sitemap-content.xml lists them, with published events.
 const isTeen = (u) => !!u && (u.isMinor === true || u.ageGroup === '13-17');
-const PUBLIC_PROJECT = (d) => d && ['active', 'lead_recruitment', 'setup'].includes(d.status) && !d.isCompanyPost && d.reviewStatus !== 'rejected' && d.isActive !== false && !d.hidden;
+const PUBLIC_PROJECT = (d) => d && ['active', 'lead_recruitment', 'setup'].includes(d.status) && !d.isCompanyPost && d.reviewStatus !== 'rejected' && d.isActive !== false && !d.hidden && d.unpublished !== true;
 const clip = (t, n) => { const x = String(t || '').replace(/\s+/g, ' ').trim(); return x.length > n ? `${x.slice(0, n - 1).trimEnd()}…` : x; };
 const firstLine = (t, n) => clip(String(t || '').split(/(?<=[.!?])\s|\n/)[0], n);
 
@@ -199,7 +199,7 @@ const contentSitemap = async (res) => {
     const [acts, projs, evs] = await Promise.all([
       db.collection('activity').orderBy('createdAt', 'desc').limit(800).select('type', 'actorId', 'text', 'isDummy', 'createdAt').get(),
       db.collection('projects').where('status', 'in', ['active', 'lead_recruitment', 'setup'])
-        .select('status', 'isCompanyPost', 'reviewStatus', 'isActive', 'hidden', 'updatedAt', 'createdAt').get(),
+        .select('status', 'isCompanyPost', 'reviewStatus', 'isActive', 'hidden', 'unpublished', 'updatedAt', 'createdAt').get(),
       db.collection('events').where('published', '==', true).select('status', 'startAt', 'durationMins', 'showOnPage').get(),
     ]);
     const updates = acts.docs.map((x) => ({ id: x.id, ...x.data() }))
@@ -233,11 +233,11 @@ const publicProjects = async (res) => {
       // Only the fields a card shows (and the filters below), not whole documents.
       .select('projectTitle', 'title', 'projectDescription', 'description', 'status', 'applicationsOpen',
         'isPaid', 'isCohort', 'industryTrack', 'timeline', 'featured', 'teamRoles', 'createdAt',
-        'reviewStatus', 'isActive', 'isCompanyPost', 'hidden')
+        'reviewStatus', 'isActive', 'isCompanyPost', 'hidden', 'unpublished')
       .get();
     const projects = snap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
-      .filter((p) => p.reviewStatus !== 'rejected' && p.isActive !== false && !p.isCompanyPost && !p.hidden)
+      .filter((p) => p.reviewStatus !== 'rejected' && p.isActive !== false && !p.isCompanyPost && !p.hidden && p.unpublished !== true)
       .map((p) => ({
         id: p.id,
         projectTitle: p.projectTitle || p.title || 'Untitled project',

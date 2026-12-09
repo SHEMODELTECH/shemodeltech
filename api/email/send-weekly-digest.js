@@ -101,7 +101,7 @@ module.exports = async function handler(req, res) {
  for (const c of cohortsNew.slice(0, 5)) {
  try {
  const ps = await db.collection('projects').where('cohortId', '==', c.id).where('isActive', '==', true).limit(5).get();
- ps.forEach((d) => projects.push({ id: d.id, ...d.data(), cohortPaid: !!c.isPaid }));
+ ps.forEach((d) => { if (d.data().unpublished !== true) projects.push({ id: d.id, ...d.data(), cohortPaid: !!c.isPaid }); });
  } catch (_) { /* optional */ }
  }
  const newMembersCount = await safeCount('users', 'createdAt', sevenDaysAgo);
@@ -165,7 +165,7 @@ module.exports = async function handler(req, res) {
  let mine = [];
  try {
  const ms = await db.collection('projects').where('status', 'in', ['setup', 'active', 'overdue', 'completed']).get();
- mine = ms.docs.map(d => ({ id: d.id, ...d.data() }));
+ mine = ms.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => p.unpublished !== true);
  } catch (_) { /* optional */ }
  const toDate = (v) => (v?.toDate ? v.toDate() : v ? new Date(v) : null);
  const daysLeftOf = (p) => {
@@ -196,7 +196,7 @@ ${doneThisWeek.map(p => `<div class="it"><h3>Completed this week: ${esc(p.projec
  let joinable = [];
  try {
  const js = await db.collection('projects').where('status', 'in', ['lead_recruitment', 'setup', 'active']).get();
- joinable = js.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => p.isActive !== false && p.reviewStatus !== 'rejected');
+ joinable = js.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => p.isActive !== false && p.reviewStatus !== 'rejected' && p.unpublished !== true);
  } catch (_) { /* optional */ }
  const groupsFor = (user) => {
  const ok = joinable.filter(p => !(user.isMinor && (p.isPaid || p.cohortPaid))); // paid is 18+

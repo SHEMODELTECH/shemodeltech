@@ -57,6 +57,7 @@ export const PromotedStrip = () => {
       const now = new Date().toISOString();
       const open = (x) => x.status === 'open' && (!x.expiresAt || x.expiresAt > now);
       const featuredJobs = j ? j.docs.map((d) => ({ id: d.id, ...d.data() })).filter(open) : [];
+      if (p) p = { docs: p.docs.filter((d) => d.data().unpublished !== true) }; // hide unpublished projects
       // Only keep promoted jobs whose company is still a Champion.
       let promotedJobs = pr ? pr.docs.map((d) => ({ id: d.id, ...d.data() })).filter(open) : [];
       // One read per company (not per job), skipping jobs with no company.
