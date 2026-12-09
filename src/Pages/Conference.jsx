@@ -64,7 +64,7 @@ const RegisterCta = ({ conf, dark = false }) => {
     if (registered) {
       return (
         <div className="flex flex-col items-center gap-3">
-          <span className={`text-sm font-bold px-4 py-2 rounded-full ${dark ? 'bg-white text-gray-900' : 'bg-gray-900 text-white'}`}>✓ You’re registered</span>
+          <span className={`text-sm font-bold px-4 py-2 rounded-full ${dark ? 'bg-white text-gray-900' : 'bg-pink-100 text-pink-700'}`}>✓ You’re registered</span>
           {joinLink && /^https:\/\//i.test(joinLink) && (
             <a href={joinLink} target="_blank" rel="noopener noreferrer" className="bg-pink-600 hover:bg-pink-700 text-white font-semibold px-6 py-3 rounded-lg">Join the conference</a>
           )}
@@ -75,7 +75,7 @@ const RegisterCta = ({ conf, dark = false }) => {
     }
     return (
       <div className="flex flex-col items-center gap-3">
-        <span className={`text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full ${dark ? 'bg-white/10 text-pink-300' : 'bg-pink-50 text-pink-700'}`}>Registration is open</span>
+        <span className={`text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full ${dark ? 'bg-white/10 text-pink-300' : 'bg-white border border-pink-200 text-pink-700'}`}>Registration is open</span>
         <button type="button" disabled={busy || registered === null && !!currentUser} onClick={doRegister}
           className="w-full sm:w-auto bg-pink-600 hover:bg-pink-700 text-white font-semibold text-base px-8 py-4 rounded-lg disabled:opacity-60">
           {currentUser ? 'Register now, free' : 'Create a free account to register'}
@@ -92,9 +92,9 @@ const RegisterCta = ({ conf, dark = false }) => {
   };
   return (
     <div className="flex flex-col items-center gap-3">
-      <span className={`text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full ${dark ? 'bg-white/10 text-pink-300' : 'bg-pink-50 text-pink-700'}`}>Registration coming soon</span>
+      <span className={`text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full ${dark ? 'bg-white/10 text-pink-300' : 'bg-white border border-pink-200 text-pink-700'}`}>Registration coming soon</span>
       <button type="button" onClick={toggle} aria-pressed={!!notified}
-        className={`w-full sm:w-auto font-semibold text-base px-8 py-4 rounded-lg ${notified ? (dark ? 'bg-white text-gray-900' : 'bg-gray-900 text-white') : 'bg-pink-600 hover:bg-pink-700 text-white'}`}>
+        className={`w-full sm:w-auto font-semibold text-base px-8 py-4 rounded-lg ${notified ? (dark ? 'bg-white text-gray-900' : 'bg-pink-100 text-pink-700') : 'bg-pink-600 hover:bg-pink-700 text-white'}`}>
         {notified ? '✓ We’ll notify you' : currentUser ? 'Notify me when registration opens' : 'Create a free account to get notified'}
       </button>
       {notified && <button type="button" onClick={toggle} className={`text-xs ${dark ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-gray-900'}`}>Stop notifying me</button>}
@@ -120,23 +120,23 @@ const Conference = () => {
       <Navbar />
       <main className="flex-1">
         {/* Hero */}
-        <section className="relative overflow-hidden bg-gray-950 text-white">
-          <div aria-hidden="true" className="absolute -right-40 -top-40 w-[34rem] h-[34rem] rounded-full border-[56px] border-pink-600/25" />
-          <div aria-hidden="true" className="absolute -left-24 bottom-[-10rem] w-80 h-80 rounded-full bg-pink-600/20 blur-3xl" />
+        <section className="relative overflow-hidden bg-pink-50 text-gray-900">
+          <div aria-hidden="true" className="absolute -right-40 -top-40 w-[34rem] h-[34rem] rounded-full border-[56px] border-pink-200/60" />
+          <div aria-hidden="true" className="absolute -left-24 bottom-[-10rem] w-80 h-80 rounded-full bg-pink-200/50 blur-3xl" />
           <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-24 pb-16 sm:pb-20 text-center">
-            <p className="text-pink-400 text-sm font-semibold uppercase tracking-[0.2em]">She Model Tech Conference</p>
+            <p className="text-pink-600 text-sm font-semibold uppercase tracking-[0.2em]">She Model Tech Conference</p>
             <h1 className="mt-4 text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.05]">
-              Learn. Build. <span className="text-pink-500">Lead.</span>
+              Learn. Build. <span className="text-pink-600">Lead.</span>
             </h1>
-            <p className="mt-6 text-lg sm:text-xl text-gray-300 max-w-2xl mx-auto leading-relaxed">
+            <p className="mt-6 text-lg sm:text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
               A yearly conference for women building careers in tech. Come to learn, connect, and leave ready for your next step.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3 text-sm">
-              <span className="bg-white/10 border border-white/10 rounded-full px-4 py-2"><span className="text-gray-400">Date:</span> <b>{c.dateText || TBA}</b></span>
-              <span className="bg-white/10 border border-white/10 rounded-full px-4 py-2"><span className="text-gray-400">Venue:</span> <b>{c.venue || TBA}</b></span>
-              <span className="bg-pink-600/90 rounded-full px-4 py-2 font-semibold">Free for members</span>
+              <span className="bg-white border border-pink-100 rounded-full px-4 py-2"><span className="text-gray-500">Date:</span> <b>{c.dateText || TBA}</b></span>
+              <span className="bg-white border border-pink-100 rounded-full px-4 py-2"><span className="text-gray-500">Venue:</span> <b>{c.venue || TBA}</b></span>
+              <span className="bg-pink-600 text-white rounded-full px-4 py-2 font-semibold">Free for members</span>
             </div>
-            <div className="mt-10">{conf ? <RegisterCta conf={c} dark /> : <div className="h-14" />}</div>
+            <div className="mt-10">{conf ? <RegisterCta conf={c} /> : <div className="h-14" />}</div>
           </div>
         </section>
 
@@ -150,7 +150,7 @@ const Conference = () => {
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {PROGRAM.map(([k, title, desc]) => (
                 <div key={k} className={`rounded-2xl border p-6 flex flex-col ${k === 'pitch' ? 'border-pink-200 bg-pink-50/60' : 'border-gray-200 bg-white'}`}>
-                  <span className={`w-11 h-11 rounded-xl flex items-center justify-center ${k === 'pitch' ? 'bg-pink-600 text-white' : 'bg-gray-900 text-white'}`}><Icon k={k} /></span>
+                  <span className={`w-11 h-11 rounded-xl flex items-center justify-center ${k === 'pitch' ? 'bg-pink-600 text-white' : 'bg-pink-100 text-pink-700'}`}><Icon k={k} /></span>
                   <h3 className="mt-4 text-lg font-bold text-gray-900">{title}</h3>
                   <p className="mt-2 text-sm text-gray-600 leading-relaxed">{desc}</p>
                   {k === 'pitch' && <Link to="/founders" className="mt-auto pt-4 text-sm font-semibold text-pink-700 hover:underline">How to pitch →</Link>}
@@ -175,7 +175,7 @@ const Conference = () => {
                       {s.photoUrl ? <img src={s.photoUrl} alt={s.name} loading="lazy" className="w-full h-full rounded-full object-cover bg-white" />
                         : <span className="w-full h-full rounded-full bg-white flex items-center justify-center text-3xl font-bold text-pink-600">{s.name[0]}</span>}
                     </span>
-                    {s.role && <span className="inline-block mt-3 text-[11px] font-bold uppercase tracking-wide bg-gray-900 text-white px-2.5 py-1 rounded-full">{s.role}</span>}
+                    {s.role && <span className="inline-block mt-3 text-[11px] font-bold uppercase tracking-wide bg-pink-100 text-pink-700 px-2.5 py-1 rounded-full">{s.role}</span>}
                     <p className="mt-2 font-bold text-gray-900">{s.name}</p>
                     {s.title && <p className="text-sm text-gray-600">{s.title}</p>}
                     {s.topic && <p className="mt-1 text-sm font-semibold text-pink-700">{s.topic}</p>}
@@ -228,31 +228,31 @@ const Conference = () => {
         </section>
 
         {/* Partner with us: conference packages, and judges */}
-        <section id="partner" className="py-16 sm:py-24 bg-gray-950 text-white scroll-mt-20">
+        <section id="partner" className="py-16 sm:py-24 bg-pink-50 border-t border-pink-100 text-gray-900 scroll-mt-20">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mb-12">
-              <p className="text-pink-400 text-sm font-semibold uppercase tracking-widest mb-3">Partner with us</p>
+              <p className="text-pink-600 text-sm font-semibold uppercase tracking-widest mb-3">Partner with us</p>
               <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold">Help our community grow</h2>
-              <p className="mt-4 text-gray-300 max-w-2xl mx-auto">Conference packages for organizations, companies, investors, and incubators. Companies on a She Model Tech tier get first choice of slots.</p>
+              <p className="mt-4 text-gray-600 max-w-2xl mx-auto">Conference packages for organizations, companies, investors, and incubators. Companies on a She Model Tech tier get first choice of slots.</p>
             </div>
             <div className="grid sm:grid-cols-2 gap-5">
               {PARTNER_PACKAGES.map(([t, d]) => (
-                <div key={t} className="rounded-2xl bg-white/5 border border-white/10 p-6">
+                <div key={t} className="rounded-2xl bg-white border border-pink-100 p-6">
                   <h3 className="text-lg font-bold">{t}</h3>
-                  <p className="mt-2 text-sm text-gray-300 leading-relaxed">{d}</p>
+                  <p className="mt-2 text-sm text-gray-600 leading-relaxed">{d}</p>
                 </div>
               ))}
             </div>
             <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link to="/contact?topic=partner" className="w-full sm:w-auto text-center bg-pink-600 hover:bg-pink-700 text-white font-semibold px-6 py-3 rounded-lg">Talk to us about partnering</Link>
             </div>
-            <div className="mt-12 rounded-2xl border border-pink-400/40 p-6 sm:p-8 grid md:grid-cols-3 gap-6 items-center">
+            <div className="mt-12 rounded-2xl bg-white border border-pink-200 p-6 sm:p-8 grid md:grid-cols-3 gap-6 items-center">
               <div className="md:col-span-2">
                 <h3 className="text-xl font-bold">Be a judge</h3>
-                <p className="mt-2 text-sm text-gray-300 leading-relaxed">Judges score the pitch competition on clear criteria. Anyone with relevant experience can apply, and She Model Tech chooses the panel. Partners may nominate a judge, and no judge scores a founder they’re connected to.</p>
+                <p className="mt-2 text-sm text-gray-600 leading-relaxed">Judges score the pitch competition on clear criteria. Anyone with relevant experience can apply, and She Model Tech chooses the panel. Partners may nominate a judge, and no judge scores a founder they’re connected to.</p>
               </div>
               <div className="md:text-right">
-                <Link to="/contact?topic=judge" className="inline-block bg-white text-gray-900 hover:bg-pink-50 font-semibold px-5 py-3 rounded-lg">Apply to be a judge</Link>
+                <Link to="/contact?topic=judge" className="inline-block bg-white border border-pink-600 text-pink-700 hover:bg-pink-50 font-semibold px-5 py-3 rounded-lg">Apply to be a judge</Link>
               </div>
             </div>
           </div>
@@ -282,11 +282,11 @@ const Conference = () => {
         </section>
 
         {/* Closing */}
-        <section className="bg-gray-950 text-white py-16 sm:py-20">
+        <section className="bg-pink-50 border-t border-pink-100 text-gray-900 py-16 sm:py-20">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center">
             <h2 className="text-3xl sm:text-4xl font-extrabold">Be in the room.</h2>
-            <p className="mt-4 text-gray-300 text-lg">Learn from people building in tech, meet your community, and take your next step.</p>
-            <div className="mt-8">{conf ? <RegisterCta conf={c} dark /> : null}</div>
+            <p className="mt-4 text-gray-600 text-lg">Learn from people building in tech, meet your community, and take your next step.</p>
+            <div className="mt-8">{conf ? <RegisterCta conf={c} /> : null}</div>
           </div>
         </section>
       </main>

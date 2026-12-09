@@ -415,9 +415,9 @@ const Events = () => {
         <p className="text-gray-600 mt-1 max-w-2xl">
           Free online workshops, tech talks, conferences, and demo days. Learn, share, and celebrate together.
         </p>
-        <Link to="/conference" className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-gray-950 text-white px-5 py-4 hover:bg-black">
-          <span><span className="block text-xs font-bold uppercase tracking-widest text-pink-400">She Model Tech Conference</span><span className="block font-semibold mt-0.5">Tech talks, workshops, leadership, a pitch competition, and more</span></span>
-          <span className="flex-shrink-0 text-sm font-semibold text-pink-300">Learn more →</span>
+        <Link to="/conference" className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-pink-50 border border-pink-100 text-gray-900 px-5 py-4 hover:bg-pink-100">
+          <span><span className="block text-xs font-bold uppercase tracking-widest text-pink-700">She Model Tech Conference</span><span className="block font-semibold mt-0.5">Tech talks, workshops, leadership, a pitch competition, and more</span></span>
+          <span className="flex-shrink-0 text-sm font-semibold text-pink-700">Learn more →</span>
         </Link>
 
         <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filter by type">
@@ -426,7 +426,7 @@ const Events = () => {
               key={k}
               onClick={() => setCat(k)}
               aria-pressed={cat === k}
-              className={`text-sm font-semibold px-3.5 py-1.5 rounded-full border ${cat === k ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white border-gray-300 text-gray-700 hover:border-gray-500'}`}
+              className={`text-sm font-semibold px-3.5 py-1.5 rounded-full border ${cat === k ? 'bg-pink-600 border-pink-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:border-gray-500'}`}
             >
               {l}
             </button>
