@@ -106,22 +106,23 @@ const aiMatches = async (profile, jobs) => {
 };
 
 const JobCard = ({ j }) => (
-  <Link to={`/jobs/${j.id}`} className={`block bg-white border rounded-xl p-4 hover:border-pink-300 ${j.featured ? 'border-pink-300' : 'border-gray-200'}`}>
+  <Link to={`/jobs/${j.id}`} className={`flex flex-col h-full bg-white border rounded-2xl p-5 transition hover:border-pink-300 hover:shadow-sm ${j.featured ? 'border-pink-300' : 'border-gray-200'}`}>
     <div className="flex flex-wrap items-center gap-2">
       {j.featured && <PremiumBadge kind="featured" />}
       <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{JOB_TYPES[j.type] || j.type}</span>
       {j.remote && <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-pink-50 text-pink-700">Remote</span>}
     </div>
-    <p className="font-semibold text-gray-900 mt-2">{j.title}</p>
-    <p className="text-sm text-gray-600">
+    <p className="font-semibold text-gray-900 mt-3 leading-snug">{j.title}</p>
+    <p className="text-sm text-gray-600 mt-0.5">
       {j.companyName}
       {j.location ? ` · ${j.location}` : ''}
       {j.salary ? ` · ${j.salary}` : ''}
     </p>
+    {j.description && <p className="text-sm text-gray-500 mt-2 line-clamp-2">{j.description}</p>}
     {(() => {
       const w = jobWindow(j);
-      if (w.state === 'upcoming') return <p className="text-xs text-pink-700 mt-1">Applications open {w.opens}</p>;
-      return w.closes ? <p className="text-xs text-gray-500 mt-1">Apply by {w.closes}</p> : null;
+      if (w.state === 'upcoming') return <p className="text-xs font-semibold text-pink-700 mt-auto pt-3">Applications open {w.opens}</p>;
+      return w.closes ? <p className="text-xs text-gray-500 mt-auto pt-3">Apply by {w.closes}</p> : null;
     })()}
   </Link>
 );
@@ -192,12 +193,12 @@ export const JobsBoard = () => {
     );
   }, [jobs, q, type, remoteOnly]);
 
-  const input = 'rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500';
+  const input = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500';
   return (
-    <div className="max-w-6xl mx-auto [&>*:not(nav)]:max-w-4xl">
+    <div className="max-w-6xl mx-auto">
       <JobsTabs profile={profile} />
       {isStaff && deletionReqs.length > 0 && (
-        <div className="mb-6 rounded-xl border border-gray-300 bg-gray-50 p-4">
+        <div className="mb-6 rounded-2xl border border-pink-200 bg-pink-50/40 p-4">
           <p className="font-semibold text-gray-900 mb-2">Deletion requests ({deletionReqs.length})</p>
           <p className="text-xs text-gray-600 mb-3">These posts are unpublished while you decide.</p>
           <ul className="space-y-2">
@@ -222,17 +223,20 @@ export const JobsBoard = () => {
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Jobs</h1>
           <p className="text-gray-600 text-sm mt-1">Full-time, part-time, contract, and internship roles from companies hiring on She Model Tech.</p>
         </div>
+        {jobs && jobs.length > 0 && (
+          <p className="text-sm text-gray-500">{shown.length} open {shown.length === 1 ? 'job' : 'jobs'}</p>
+        )}
       </div>
 
       {/* AI-powered job matches: free for every member */}
       {premiumMember && jobs && jobs.length > 0 && (
-        <div className="mb-5 rounded-xl border border-pink-200 bg-pink-50/40 p-4">
+        <div className="mb-6 rounded-2xl border border-pink-200 bg-pink-50/40 p-5">
           <p className="font-semibold text-gray-900">Your top job matches</p>
           <p className="text-xs text-gray-600">Picked by AI from your skills and badges.</p>
           {matches === null ? (
             <p className="text-sm text-gray-600 mt-2">Finding your best matches...</p>
           ) : (
-            <div className="grid gap-2 mt-3">
+            <div className="grid gap-3 mt-3 sm:grid-cols-2 lg:grid-cols-3">
               {matches.map((id) => jobs.find((j) => j.id === id)).filter(Boolean).map((j) => <JobCard key={j.id} j={j} />)}
             </div>
           )}
@@ -241,14 +245,14 @@ export const JobsBoard = () => {
 
       {/* Search and filters only once there are jobs to search. */}
       {jobs && jobs.length > 0 && (
-      <div className="flex flex-wrap gap-2 mb-4">
+      <div className="flex flex-wrap items-center gap-2 mb-5 bg-gray-50 border border-gray-200 rounded-2xl p-3">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search jobs" aria-label="Search jobs" className={`${input} flex-1 min-w-[12rem]`} />
         <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Job type" className={input}>
           <option value="all">All types</option>
           {Object.entries(JOB_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        <label className="flex items-center gap-2 text-sm text-gray-700">
-          <input type="checkbox" checked={remoteOnly} onChange={(e) => setRemoteOnly(e.target.checked)} /> Remote only
+        <label className="flex items-center gap-2 text-sm text-gray-700 px-1">
+          <input type="checkbox" className="accent-pink-600" checked={remoteOnly} onChange={(e) => setRemoteOnly(e.target.checked)} /> Remote only
         </label>
       </div>
       )}
@@ -256,7 +260,7 @@ export const JobsBoard = () => {
       {jobs === null ? (
         <p className="text-gray-500 text-sm">Loading jobs...</p>
       ) : jobs.length === 0 ? (
-        <div className="border border-dashed border-gray-300 rounded-2xl p-8 text-center">
+        <div className="border border-dashed border-pink-200 bg-pink-50/30 rounded-2xl p-10 text-center">
           {profile?.isCompany ? (
             <>
               <p className="text-gray-900 font-semibold mb-1">No open jobs right now</p>
@@ -276,12 +280,12 @@ export const JobsBoard = () => {
           )}
         </div>
       ) : shown.length === 0 ? (
-        <div className="border border-dashed border-gray-300 rounded-xl p-8 text-center">
+        <div className="border border-dashed border-gray-300 rounded-2xl p-8 text-center">
           <p className="text-gray-700 text-sm mb-3">No jobs match that search.</p>
           <button onClick={() => { setQ(''); setType('all'); setRemoteOnly(false); }} className="text-sm font-semibold text-pink-700 hover:underline">Clear filters</button>
         </div>
       ) : (
-        <div className="grid gap-3">{shown.map((j) => <JobCard key={j.id} j={j} />)}</div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{shown.map((j) => <JobCard key={j.id} j={j} />)}</div>
       )}
     </div>
   );
@@ -312,8 +316,8 @@ export const JobDetail = () => {
     if (job && profile) recordJobView(job, profile);
   }, [job, profile]);
 
-  if (job === undefined) return <p className="text-gray-500 text-sm">Loading...</p>;
-  if (!job) return <p className="text-gray-600">This job is no longer available. <Link to="/jobs" className="text-pink-700 font-semibold">See all jobs</Link></p>;
+  if (job === undefined) return <div className="max-w-6xl mx-auto"><p className="text-gray-500 text-sm">Loading...</p></div>;
+  if (!job) return <div className="max-w-6xl mx-auto"><p className="text-gray-600">This job is no longer available. <Link to="/jobs" className="text-pink-700 font-semibold">See all jobs</Link></p></div>;
 
   const isStaff = ['admin', 'editor'].includes(profile?.role);
   const mine = profile && (profile.uid === job.companyUid || isStaff);
@@ -322,67 +326,94 @@ export const JobDetail = () => {
   const canApply = job.status === 'open' && win.state === 'open';
   const fmt = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '');
   return (
-    <div className="max-w-3xl mx-auto">
-      <Link to="/jobs" className="text-sm font-semibold text-gray-600 hover:text-gray-900">&larr; All jobs</Link>
-      <div className="bg-white border border-gray-200 rounded-2xl p-6 mt-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {job.featured && <PremiumBadge kind="featured" />}
-          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{JOB_TYPES[job.type] || job.type}</span>
-          {job.remote && <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-pink-50 text-pink-700">Remote</span>}
-          {underReview ? (
-            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-900">Under review · not accepting applications</span>
-          ) : (job.status !== 'open' || win.state === 'closed') ? (
-            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-200 text-gray-700">Closed</span>
-          ) : win.state === 'upcoming' ? (
-            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-pink-50 text-pink-700">Opens {fmt(win.opens)}</span>
-          ) : null}
-        </div>
-        <h1 className="text-2xl font-bold text-gray-900 mt-3">{job.title}</h1>
-        <p className="text-gray-700 mt-1 flex flex-wrap items-center gap-2">
-          {job.companyName}
-          {company && isVerifiedPartner(company) && <PremiumBadge kind="partner" />}
-        </p>
-        <p className="text-sm text-gray-500 mt-1">
-          {[job.location, job.salary].filter(Boolean).join(' · ')}
-        </p>
-        {(win.opens || win.closes) && (
-          <p className="text-sm text-gray-700 mt-3 bg-gray-50 border border-gray-100 rounded-lg px-3 py-2">
-            <strong>Applications:</strong> {win.opens ? `open ${fmt(win.opens)}` : 'open now'}{win.closes ? `, deadline ${fmt(win.closes)}` : ''}
+    <div className="max-w-6xl mx-auto">
+      <JobsTabs profile={profile} />
+      <Link to="/jobs" className="text-sm font-semibold text-gray-600 hover:text-pink-700">&larr; All jobs</Link>
+      <div className="grid gap-5 mt-3 lg:grid-cols-3 items-start">
+        {/* Main: the role */}
+        <div className="lg:col-span-2 bg-white border border-gray-200 rounded-2xl p-6 sm:p-8">
+          <div className="flex flex-wrap items-center gap-2">
+            {job.featured && <PremiumBadge kind="featured" />}
+            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{JOB_TYPES[job.type] || job.type}</span>
+            {job.remote && <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-pink-50 text-pink-700">Remote</span>}
+            {underReview ? (
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">Under review · not accepting applications</span>
+            ) : (job.status !== 'open' || win.state === 'closed') ? (
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">Closed</span>
+            ) : win.state === 'upcoming' ? (
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-pink-50 text-pink-700">Opens {fmt(win.opens)}</span>
+            ) : null}
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mt-3">{job.title}</h1>
+          <p className="text-gray-700 mt-1 flex flex-wrap items-center gap-2">
+            {job.companyName}
+            {company && isVerifiedPartner(company) && <PremiumBadge kind="partner" />}
           </p>
-        )}
-        <div className="mt-5 text-gray-800 whitespace-pre-wrap leading-relaxed">{job.description}</div>
-        <div className="flex flex-wrap gap-2 mt-6">
-          {profile?.isMinor && <p className="text-sm text-gray-600">Jobs are for members aged 18 and over.</p>}
-          {!canApply && !profile?.isMinor && (
-            <p className="text-sm text-gray-600">{underReview ? 'This post is under review, so applications are paused.' : win.state === 'upcoming' ? `Applications open ${fmt(win.opens)}.` : 'Applications for this job are closed.'}</p>
-          )}
-          {canApply && job.applyUrl && !profile?.isMinor && (
-            <a href={job.applyUrl} target="_blank" rel="noopener noreferrer" onClick={() => recordApplyClick(job, profile, 'link')} className="bg-pink-600 hover:bg-pink-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg">Apply</a>
-          )}
-          {canApply && job.applyEmail && !profile?.isMinor && (
-            <a href={`mailto:${job.applyEmail}?subject=${encodeURIComponent(`Application: ${job.title}`)}`} onClick={() => recordApplyClick(job, profile, 'email')} className="border border-gray-300 text-sm font-semibold px-4 py-2.5 rounded-lg hover:bg-gray-50">Apply by email</a>
-          )}
-          {mine && <Link to={`/jobs/${job.id}/edit`} className="border border-gray-300 text-sm font-semibold px-4 py-2.5 rounded-lg hover:bg-gray-50">Edit</Link>}
-          {isStaff && (
-            <button
-              onClick={async () => {
-                if (!window.confirm(`Delete "${job.title}"? This can’t be undone.`)) return;
-                // The company is told; a short reason helps (optional).
-                const reason = underReview ? '' : (window.prompt('Why is it being removed? (optional, the company sees this)') || '').trim().slice(0, 300);
-                try {
-                  await (underReview ? approveJobDeletion(job) : deleteJob(job.id, job, reason));
-                  toast.success('Job post deleted.');
-                  navigate('/jobs');
-                } catch (e) {
-                  toast.error(friendlyError(e, 'Could not delete it.'));
-                }
-              }}
-              className="text-sm font-semibold text-red-700 px-4 py-2.5 rounded-lg hover:bg-red-50"
-            >
-              Delete
-            </button>
-          )}
+          <div className="mt-6 pt-6 border-t border-gray-100">
+            <h2 className="text-sm font-bold text-gray-900 mb-2">About the role</h2>
+            <div className="text-gray-800 whitespace-pre-wrap leading-relaxed">{job.description}</div>
+          </div>
         </div>
+
+        {/* Side: key facts and actions */}
+        <aside className="bg-white border border-pink-200 rounded-2xl p-6 lg:sticky lg:top-6">
+          <dl className="space-y-3 text-sm">
+            <div>
+              <dt className="text-xs font-semibold text-gray-500">Type</dt>
+              <dd className="text-gray-900">{JOB_TYPES[job.type] || job.type}{job.remote ? ' · Remote-friendly' : ''}</dd>
+            </div>
+            {job.location && (
+              <div>
+                <dt className="text-xs font-semibold text-gray-500">Location</dt>
+                <dd className="text-gray-900">{job.location}</dd>
+              </div>
+            )}
+            {job.salary && (
+              <div>
+                <dt className="text-xs font-semibold text-gray-500">Pay</dt>
+                <dd className="text-gray-900">{job.salary}</dd>
+              </div>
+            )}
+            {(win.opens || win.closes) && (
+              <div>
+                <dt className="text-xs font-semibold text-gray-500">Applications</dt>
+                <dd className="text-gray-900">{win.opens ? `Open ${fmt(win.opens)}` : 'Open now'}{win.closes ? `, deadline ${fmt(win.closes)}` : ''}</dd>
+              </div>
+            )}
+          </dl>
+          <div className="flex flex-col gap-2 mt-5 pt-5 border-t border-gray-100">
+            {profile?.isMinor && <p className="text-sm text-gray-600">Jobs are for members aged 18 and over.</p>}
+            {!canApply && !profile?.isMinor && (
+              <p className="text-sm text-gray-600">{underReview ? 'This post is under review, so applications are paused.' : win.state === 'upcoming' ? `Applications open ${fmt(win.opens)}.` : 'Applications for this job are closed.'}</p>
+            )}
+            {canApply && job.applyUrl && !profile?.isMinor && (
+              <a href={job.applyUrl} target="_blank" rel="noopener noreferrer" onClick={() => recordApplyClick(job, profile, 'link')} className="text-center bg-pink-600 hover:bg-pink-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg">Apply</a>
+            )}
+            {canApply && job.applyEmail && !profile?.isMinor && (
+              <a href={`mailto:${job.applyEmail}?subject=${encodeURIComponent(`Application: ${job.title}`)}`} onClick={() => recordApplyClick(job, profile, 'email')} className="text-center border border-pink-200 text-pink-700 text-sm font-semibold px-4 py-2.5 rounded-lg hover:bg-pink-50">Apply by email</a>
+            )}
+            {mine && <Link to={`/jobs/${job.id}/edit`} className="text-center border border-gray-300 text-gray-700 text-sm font-semibold px-4 py-2.5 rounded-lg hover:bg-gray-50">Edit</Link>}
+            {isStaff && (
+              <button
+                onClick={async () => {
+                  if (!window.confirm(`Delete "${job.title}"? This can’t be undone.`)) return;
+                  // The company is told; a short reason helps (optional).
+                  const reason = underReview ? '' : (window.prompt('Why is it being removed? (optional, the company sees this)') || '').trim().slice(0, 300);
+                  try {
+                    await (underReview ? approveJobDeletion(job) : deleteJob(job.id, job, reason));
+                    toast.success('Job post deleted.');
+                    navigate('/jobs');
+                  } catch (e) {
+                    toast.error(friendlyError(e, 'Could not delete it.'));
+                  }
+                }}
+                className="text-sm font-semibold text-red-700 px-4 py-2.5 rounded-lg hover:bg-red-50"
+              >
+                Delete
+              </button>
+            )}
+          </div>
+        </aside>
       </div>
     </div>
   );
@@ -415,7 +446,7 @@ export const MyJobs = () => {
     }
   };
   return (
-    <div className="max-w-6xl mx-auto [&>*:not(nav)]:max-w-4xl">
+    <div className="max-w-6xl mx-auto">
       <JobsTabs profile={profile} />
       <div className="flex items-center justify-between mb-5">
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">My job posts</h1>
@@ -437,12 +468,16 @@ export const MyJobs = () => {
       {jobs === null ? (
         <p className="text-gray-500 text-sm">Loading...</p>
       ) : jobs.length === 0 ? (
-        <p className="text-gray-500 text-sm">No job posts yet.</p>
+        <div className="border border-dashed border-pink-200 bg-pink-50/30 rounded-2xl p-10 text-center">
+          <p className="text-gray-900 font-semibold mb-1">No job posts yet</p>
+          <p className="text-gray-600 text-sm max-w-md mx-auto mb-5">Post a role and members will see it on the Jobs board.</p>
+          <Link to="/jobs/new" className="inline-block text-sm font-semibold bg-pink-600 hover:bg-pink-700 text-white px-4 py-2 rounded-lg">Post a job</Link>
+        </div>
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-3">
           {jobs.map((j) => (
-            <li key={j.id} className="bg-white border border-gray-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
+            <li key={j.id} className="bg-white border border-gray-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 hover:border-pink-200">
+              <div className="min-w-0">
                 <Link to={`/jobs/${j.id}`} className="font-semibold text-gray-900 hover:underline">{j.title}</Link>
                 <p className="text-xs text-gray-500">
                   {j.status === 'removal_requested'
@@ -475,15 +510,15 @@ export const MyJobs = () => {
                 })()}
               </div>
               <div className="flex flex-wrap gap-2">
-                <Link to={`/jobs/${j.id}/edit`} className="text-xs font-semibold border border-gray-300 px-3 py-1.5 rounded-lg">Edit</Link>
+                <Link to={`/jobs/${j.id}/edit`} className="text-xs font-semibold border border-gray-300 text-gray-700 px-3 py-1.5 rounded-lg hover:bg-gray-50">Edit</Link>
                 {premium && (
                   <button onClick={() => act(() => setJobFeatured(j.id, !j.featured), j.featured ? 'No longer featured.' : 'Featured at the top of Jobs.')}
-                    className="text-xs font-semibold border border-pink-200 text-pink-700 px-3 py-1.5 rounded-lg">{j.featured ? 'Unfeature' : '★ Feature'}</button>
+                    className="text-xs font-semibold border border-pink-200 text-pink-700 px-3 py-1.5 rounded-lg hover:bg-pink-50">{j.featured ? 'Unfeature' : '★ Feature'}</button>
                 )}
                 {j.status !== 'removal_requested' && (
                   <>
                     <button onClick={() => act(() => setJobStatus(j.id, j.status === 'open' ? 'closed' : 'open'), j.status === 'open' ? 'Closed.' : 'Reopened.')}
-                      className="text-xs font-semibold border border-gray-300 px-3 py-1.5 rounded-lg">{j.status === 'open' ? 'Close' : 'Reopen'}</button>
+                      className="text-xs font-semibold border border-gray-300 text-gray-700 px-3 py-1.5 rounded-lg hover:bg-gray-50">{j.status === 'open' ? 'Close' : 'Reopen'}</button>
                     <button onClick={() => setDeleteFor(j)}
                       className="text-xs font-semibold text-red-700 px-3 py-1.5 rounded-lg hover:bg-red-50">Request deletion</button>
                   </>
@@ -515,7 +550,7 @@ export const JobForm = () => {
     getJob(id).then((j) => { if (!j) return; setOriginalOpens(j.opensOn || null); setForm({ ...EMPTY, ...j, applyUrl: j.applyUrl || '', applyEmail: j.applyEmail || '', salary: j.salary || '', opensOn: j.opensOn || '', closesOn: j.closesOn || (j.expiresAt ? j.expiresAt.slice(0, 10) : '') }); }).catch(() => {});
   }, [id]);
 
-  if (!profile) return <p className="text-gray-500 text-sm">Loading...</p>;
+  if (!profile) return <div className="max-w-6xl mx-auto"><p className="text-gray-500 text-sm">Loading...</p></div>;
   // Companies always see the form; until they can post, it's shown but locked.
   // (Editing follows the same rule: a company whose tier ended or whose
   // verification was removed can still close a post or ask to delete it.)
@@ -560,12 +595,12 @@ export const JobForm = () => {
   return (
     <div className="max-w-6xl mx-auto">
     <JobsTabs profile={profile} />
-    <form onSubmit={(e) => (locked ? e.preventDefault() : submit(e))} className="max-w-3xl bg-white border border-gray-200 rounded-2xl p-6 space-y-4">
+    <form onSubmit={(e) => (locked ? e.preventDefault() : submit(e))} className="bg-white border border-gray-200 rounded-2xl p-6 sm:p-8 space-y-5">
       <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">{id ? 'Edit job' : 'Post a job'}</h1>
       {locked && (
-        <div className="rounded-xl border border-gray-300 bg-gray-50 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-xl border border-pink-200 bg-pink-50/40 p-4 flex flex-wrap items-center justify-between gap-3">
           <p className="m-0 text-sm text-gray-800"><strong>Coming soon.</strong> {lockedMessage}</p>
-          {profile.isCompany && <Link to="/premium" className="text-sm font-semibold bg-pink-600 text-white px-4 py-2 rounded-lg">See the tiers</Link>}
+          {profile.isCompany && <Link to="/premium" className="text-sm font-semibold bg-pink-600 hover:bg-pink-700 text-white px-4 py-2 rounded-lg">See the tiers</Link>}
         </div>
       )}
       <fieldset disabled={locked} className={locked ? 'opacity-50 pointer-events-none select-none space-y-4' : 'space-y-4'} aria-disabled={locked}>
@@ -585,7 +620,7 @@ export const JobForm = () => {
           <label className={label} htmlFor="job-loc">Location <span className={hintCls}>(up to {L.locationMaxChars} characters)</span></label>
           <input id="job-loc" className={input} value={form.location} maxLength={L.locationMaxChars} placeholder="City, country" onChange={(e) => setForm({ ...form, location: e.target.value })} />
           <label className="flex items-center gap-2 text-sm text-gray-700 mt-2">
-            <input type="checkbox" checked={form.remote} onChange={(e) => setForm({ ...form, remote: e.target.checked })} /> Remote-friendly
+            <input type="checkbox" className="accent-pink-600" checked={form.remote} onChange={(e) => setForm({ ...form, remote: e.target.checked })} /> Remote-friendly
           </label>
         </div>
       </div>
