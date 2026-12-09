@@ -186,13 +186,20 @@ export const flagLeadUnresponsive = async (projectId, member, reason) => {
  *
  * Firestore rules allow only admin/editor to change `submitterId`.
  */
-export const reassignLead = async ({ projectId, newLead, reviewer, reason }) => {
+export const reassignLead = async ({ projectId, newLead, reviewer, reason, keepPreviousAsMember = true }) => {
   const ref = doc(db, 'projects', projectId);
   const snap = await getDoc(ref);
   if (!snap.exists()) throw new Error('Project not found');
   const data = snap.data();
+  if (!newLead?.uid) throw new Error('Choose who should lead this project.');
+  if (newLead.uid === data.submitterId) throw new Error('That person already leads this project.');
+
+  // The outgoing lead stays on the team as a member (unless staff say otherwise),
+  // so she keeps workspace access and her contribution record.
+  const previousStays = keepPreviousAsMember && data.submitterId && data.submitterId !== 'system';
 
   await updateDoc(ref, {
+    ...(previousStays ? { members: arrayUnion(data.submitterId) } : {}),
     submitterId: newLead.uid,
     submitterEmail: newLead.email,
     submitterName: newLead.name || newLead.email,
@@ -243,6 +250,73 @@ export const reassignLead = async ({ projectId, newLead, reviewer, reason }) => 
       `${newLead.name || newLead.email} is now leading "${data.projectTitle || 'your project'}".`
     );
   }
+};
+
+/**
+ * Reviewer removes the lead without naming a new one. The project goes back to
+ * "needs a lead": it shows again on Apply to lead and in the lead applications
+ * review, where staff can accept someone new. Status is left as it is, so an
+ * active team keeps working while a new lead is found.
+ */
+export const removeLead = async ({ projectId, reviewer, reason, keepPreviousAsMember = true }) => {
+  const ref = doc(db, 'projects', projectId);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) throw new Error('Project not found');
+  const data = snap.data();
+  if (!data.submitterId) throw new Error('This project has no lead to remove.');
+  const previousStays = keepPreviousAsMember && data.submitterId !== 'system';
+
+  await updateDoc(ref, {
+    ...(previousStays ? { members: arrayUnion(data.submitterId) } : {}),
+    submitterId: null,
+    submitterEmail: null,
+    submitterName: null,
+    leadConfirmed: false,
+    leadHealth: LEAD_HEALTH.OK,
+    missedCheckins: 0,
+    leadFlags: [],
+    leadHistory: arrayUnion({
+      previousUid: data.submitterId || null,
+      previousName: data.submitterName || null,
+      newUid: null,
+      newName: null,
+      reason: reason || 'Lead removed by She Model Tech',
+      byReviewer: reviewer?.email || null,
+      at: new Date().toISOString(),
+    }),
+    updatedAt: serverTimestamp(),
+  });
+
+  const title = data.projectTitle || 'your project';
+  const notify = async (uid, t, body) => {
+    try {
+      await addDoc(collection(db, 'notifications'), {
+        userId: uid, recipientId: uid, type: 'lead_reassigned', title: t, body, projectId, read: false, createdAt: serverTimestamp(),
+      });
+      sendPush({ recipientUid: uid, title: t, body, link: `/projects/${projectId}` });
+    } catch (_) {
+      /* non-blocking */
+    }
+  };
+  await notify(data.submitterId, 'You are no longer leading this project', `She Model Tech has stepped you down as lead of "${title}".`);
+  for (const uid of new Set(data.members || [])) {
+    if (uid === data.submitterId) continue;
+    await notify(uid, 'Your project is getting a new lead', `She Model Tech is choosing a new lead for "${title}". The team keeps working as usual.`);
+  }
+};
+
+/** Find a member by email, for staff picking a lead from outside the team. */
+export const findUserByEmail = async (email) => {
+  const typed = (email || '').trim();
+  if (!typed) return null;
+  let snap = await getDocs(query(collection(db, 'users'), where('email', '==', typed), limit(1)));
+  if (snap.empty && typed.toLowerCase() !== typed) {
+    snap = await getDocs(query(collection(db, 'users'), where('email', '==', typed.toLowerCase()), limit(1)));
+  }
+  if (snap.empty) return null;
+  const d = snap.docs[0];
+  const u = d.data();
+  return { uid: d.id, email: u.email, name: u.displayName || u.email, isCompany: !!u.isCompany };
 };
 
 /**

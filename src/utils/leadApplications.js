@@ -239,7 +239,9 @@ export const assignAsLead = async ({ appId, projectId, applicant, reviewer }) =>
     leadConfirmed: true,
     leadAssignedBy: reviewer?.email || null,
     leadAssignedAt: serverTimestamp(),
-    status: 'setup', // lead now refines the brief and opens roles
+    // A new lead refines the brief and opens roles. A project whose lead was
+    // replaced mid-build keeps running ('active').
+    status: project.status === 'active' ? 'active' : 'setup',
     isActive: true,
     leadHealth: 'ok',
     missedCheckins: 0,

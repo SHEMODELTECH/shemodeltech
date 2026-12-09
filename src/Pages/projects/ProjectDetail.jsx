@@ -34,6 +34,7 @@ import { dobFields } from '../../utils/age';
 import { writeErrorMessage } from '../../utils/emailVerification';
 import { addInterest, isInterested, recordLeadIntent } from '../../utils/projectInterest';
 import { ShareDialogButton, shareUrl } from '../../components/ShareButtons';
+import StaffProjectControls from '../../components/admin/StaffProjectControls';
 
 const industryTracks = [
   { value: 'healthcare', label: 'Healthcare / Medical' },
@@ -606,6 +607,16 @@ const ProjectDetail = () => {
                 <button onClick={() => navigate(`/projects/${projectId}/setup`)} className="mb-4 text-xs font-semibold border border-gray-300 px-3 py-1.5 rounded-lg hover:bg-gray-50">
                   Edit project (She Model Tech)
                 </button>
+              )}
+              {['admin', 'editor'].includes(memberProfile?.role) && (
+                <StaffProjectControls
+                  project={project}
+                  currentUser={currentUser}
+                  onChanged={async () => {
+                    const snap = await getDoc(doc(db, 'projects', projectId));
+                    if (snap.exists()) setProject({ id: snap.id, ...snap.data() });
+                  }}
+                />
               )}
               {project.leadDetails && (
                 <div className="mb-6 rounded-xl border border-pink-100 bg-pink-50/40 p-4">
