@@ -152,7 +152,7 @@ const SupportMission = () => {
   return (
     <div className="bg-[#FDF2F7] min-h-screen">
       <Navbar />
-      <section className="max-w-4xl mx-auto px-6 pt-14 pb-10">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-10">
         <p className="text-sm font-bold uppercase tracking-widest text-pink-700">Support our mission</p>
         <h1 className="text-3xl sm:text-4xl font-black text-gray-900 mt-2 tracking-tight">Fund a cohort</h1>
         <p className="text-lg text-gray-700 mt-4 max-w-2xl">
@@ -175,7 +175,7 @@ const SupportMission = () => {
         </div>
       </section>
 
-      <section className="max-w-4xl mx-auto px-6 pb-10 grid md:grid-cols-2 gap-4">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 grid md:grid-cols-2 gap-4">
         <div className="bg-white border border-pink-100 rounded-2xl p-6">
           <h2 className="text-lg font-bold text-gray-900">What your gift funds</h2>
           <ul className="mt-3 space-y-2 text-sm text-gray-700 list-disc pl-5">
@@ -195,7 +195,7 @@ const SupportMission = () => {
         </div>
       </section>
 
-      <section className="max-w-4xl mx-auto px-6 pb-16">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
         <SponsorsStrip />
         <p className="text-sm text-gray-600 mt-6 text-center">
           {ORG_LEGAL_NAME} is a 501(c)(3) nonprofit (EIN {ORG_EIN}).

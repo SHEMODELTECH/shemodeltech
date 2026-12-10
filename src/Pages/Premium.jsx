@@ -36,7 +36,7 @@ const Premium = () => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto [&>*]:max-w-5xl">
+    <div className="max-w-6xl mx-auto">
       <p className="text-sm font-semibold text-pink-700">For companies</p>
       <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">Company tiers</h1>
       <p className="text-gray-600 mt-2 max-w-2xl">
@@ -44,17 +44,17 @@ const Premium = () => {
         our talent through two tiers.
       </p>
       {!features.companyTiers && (
-        <p className="mt-3 text-sm text-gray-800 bg-gray-50 border border-gray-300 rounded-lg px-3 py-2 max-w-2xl">
+        <p className="mt-3 text-sm text-gray-800 bg-gray-50 border border-gray-300 rounded-lg px-3 py-2">
           Company tiers open soon. Until then, companies have free access to the Talent Board.
         </p>
       )}
       {mine && (
-        <p className="mt-3 text-sm font-semibold text-pink-800 bg-pink-50 border border-pink-200 rounded-lg px-3 py-2 max-w-2xl">
+        <p className="mt-3 text-sm font-semibold text-pink-800 bg-pink-50 border border-pink-200 rounded-lg px-3 py-2">
           Your company is on the {TIER_LABEL[mine]} tier.
         </p>
       )}
 
-      <div className="grid md:grid-cols-2 gap-4 mt-6 max-w-3xl">
+      <div className="grid md:grid-cols-2 gap-4 mt-6">
         {TIERS.map((t) => {
           const current = mine === t;
           const link = TIER_PAYMENT_LINKS[t];
@@ -86,11 +86,11 @@ const Premium = () => {
         Free companies can browse the Talent Board and start up to 5 new conversations a month.
       </p>
 
-      <div className="mt-8 bg-gray-950 text-white rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="mt-8 bg-pink-50 border border-pink-100 text-gray-900 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-pink-400">She Model Tech Conference</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-pink-700">She Model Tech Conference</p>
           <h2 className="text-lg font-bold mt-1">Conference partner packages</h2>
-          <p className="text-sm text-gray-300 mt-1">Separate from tiers: community, session, pitch competition, and founders partner packages. Companies on a tier get first choice of slots.</p>
+          <p className="text-sm text-gray-600 mt-1">Separate from tiers: community, session, pitch competition, and founders partner packages. Companies on a tier get first choice of slots.</p>
         </div>
         <Link to="/conference#partner" className="flex-shrink-0 text-sm font-semibold bg-pink-600 hover:bg-pink-700 text-white px-4 py-2.5 rounded-lg text-center">See the packages</Link>
       </div>

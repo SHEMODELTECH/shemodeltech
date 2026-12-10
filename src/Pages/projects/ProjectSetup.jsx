@@ -373,7 +373,7 @@ const ProjectSetup = () => {
       setSaving(false);
     };
     return (
-      <div className="max-w-6xl mx-auto [&>*]:max-w-3xl">
+      <div className="max-w-6xl mx-auto">
         <h1 className="text-2xl font-bold text-gray-900">{form.projectTitle}</h1>
         <div className="mt-4 rounded-xl border border-gray-300 bg-gray-50 p-4 text-sm text-gray-800">
           <strong>Paid cohort project.</strong> She Model Tech has set the brief, roles, number of people, pay, and dates.
@@ -636,7 +636,7 @@ const ProjectSetup = () => {
                   roles.length > 1 && <button onClick={() => removeRole(i)} className="text-red-500 text-xs font-semibold">Remove</button>
                 )}
               </div>
-              <div className={`grid grid-cols-1 gap-3 ${isPaid ? 'sm:grid-cols-5' : 'sm:grid-cols-4'}`}>
+              <div className={`grid grid-cols-1 gap-3 ${isPaid ? 'sm:grid-cols-2 lg:grid-cols-5' : 'sm:grid-cols-2 lg:grid-cols-4'}`}>
                 {r.fromBrief ? (
                   <div className={inputClass + ' bg-gray-50'}>
                     <span className="font-semibold">{r.fixedName}</span>

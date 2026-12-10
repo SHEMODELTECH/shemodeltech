@@ -222,7 +222,7 @@ const ApplyToLead = () => {
 
   if (!hasOpen && !(existing && existing.status !== LEAD_APP_STATUS.WITHDRAWN)) {
     return (
-      <div className="max-w-6xl mx-auto [&>*]:max-w-2xl py-10 text-center">
+      <div className="max-w-6xl mx-auto py-10 text-center">
         <h1 className="text-2xl font-bold text-gray-900 mb-2">No projects need a lead right now</h1>
         <p className="text-gray-600 mb-6">
           New cohorts open throughout the year. Join the waitlist and we&rsquo;ll email you when new
@@ -251,7 +251,7 @@ const ApplyToLead = () => {
 
   if (existing && existing.status !== LEAD_APP_STATUS.WITHDRAWN) {
     return (
-      <div className="max-w-6xl mx-auto [&>*]:max-w-2xl">
+      <div className="max-w-6xl mx-auto">
         <h1 className="text-2xl font-bold text-gray-900 mb-2">
           Your lead application is in
         </h1>
@@ -268,7 +268,7 @@ const ApplyToLead = () => {
   }
 
   return (
-    <div className="max-w-6xl mx-auto [&>*]:max-w-2xl">
+    <div className="max-w-6xl mx-auto">
       <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
         Apply to lead a project
       </h1>
@@ -291,7 +291,7 @@ const ApplyToLead = () => {
         we&rsquo;ll look at your second and third rather than turning you away.
       </p>
 
-      <div ref={projectsRef} className="space-y-2 mb-8">
+      <div ref={projectsRef} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 mb-8">
         {projects.length === 0 && (
           <p className="text-gray-500 text-sm">No projects are open for leads right now.</p>
         )}

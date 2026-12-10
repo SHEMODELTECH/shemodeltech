@@ -369,7 +369,7 @@ const Founders = () => {
       <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Founders</h1>
       <p className="text-gray-500 text-sm mb-6 max-w-3xl">Find an idea you love and help build it; all you need is one badge to join.</p>
 
-      <div className="grid lg:grid-cols-3 gap-4 mb-6">
+      <div className="grid sm:grid-cols-3 gap-4 mb-6">
         {[['1', 'Earn a badge', 'Finish a She Model Tech project and earn at least one badge.'],
           ['2', 'Apply to pitch', 'Tell us your idea. She Model Tech reviews every pitch.'],
           ['3', 'Pitch and build', 'Pitch for prize money at our conference, with a chance to pitch at partner events too.']].map(([n, t, d]) => (
@@ -381,7 +381,7 @@ const Founders = () => {
       </div>
 
       {invites.length > 0 && (
-        <div className="mb-4 max-w-3xl space-y-2">
+        <div className="mb-4 grid gap-2 lg:grid-cols-2">
           {invites.map((g) => (
             <div key={g.id} className="rounded-2xl border border-pink-200 bg-pink-50/60 p-4 flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-gray-900"><b>{(g.memberNames || {})[g.founderUid] || 'A founder'}</b> invited you to join <b>{g.name}</b>.</p>
@@ -394,7 +394,7 @@ const Founders = () => {
         </div>
       )}
       {groups.filter((g) => g.founderUid !== currentUser?.uid).length > 0 && (
-        <div className="mb-4 max-w-3xl rounded-2xl border border-gray-200 bg-white p-4">
+        <div className="mb-4 rounded-2xl border border-gray-200 bg-white p-4">
           <p className="text-sm font-semibold text-gray-900">Your teams</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {groups.filter((g) => g.founderUid !== currentUser?.uid).map((g) => (
@@ -404,9 +404,9 @@ const Founders = () => {
         </div>
       )}
       {mine?.status === 'accepted' && !blocker && (
-        <div className="mb-4 max-w-3xl"><YourPitch pitch={mine} onAttendance={(a, partner) => setMine((m) => ({ ...m, attendance: a, ...(partner === undefined ? {} : { partnerOptIn: partner }) }))} /></div>
+        <div className="mb-4"><YourPitch pitch={mine} onAttendance={(a, partner) => setMine((m) => ({ ...m, attendance: a, ...(partner === undefined ? {} : { partnerOptIn: partner }) }))} /></div>
       )}
-      {myBox && <div className="mb-8 max-w-3xl">{myBox}</div>}
+      {myBox && <div className="mb-8">{myBox}</div>}
 
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h2 className="text-lg font-bold text-gray-900">Founders building now</h2>
@@ -424,7 +424,7 @@ const Founders = () => {
           <p className="text-gray-600 text-sm mt-1">{founders.length ? 'Try another track.' : 'Accepted founders will appear here with the roles they need.'}</p>
         </div>
       ) : (
-        <div className="grid sm:grid-cols-2 gap-4">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {shown.map((p) => (
             <article key={p.uid} id={p.uid} className="rounded-2xl border border-gray-200 bg-white p-5 flex flex-col">
               <div className="flex items-start justify-between gap-3">

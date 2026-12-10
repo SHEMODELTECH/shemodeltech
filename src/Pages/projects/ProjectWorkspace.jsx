@@ -754,7 +754,7 @@ const ProjectWorkspace = () => {
   );
 
   return (
-    <div className="w-full max-w-3xl mx-auto">
+    <div className="w-full max-w-6xl mx-auto">
       <button onClick={() => navigate(`/projects/${projectId}`)} className="text-gray-500 hover:text-gray-900 text-sm mb-4 flex items-center gap-1">
         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
         Back to Project
@@ -789,9 +789,9 @@ const ProjectWorkspace = () => {
       <DemoDayStrip project={project} projectId={projectId} uid={currentUser?.uid} />
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 border-b border-gray-200">
+      <div className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto">
         {tabs.map(tab => (
-          <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-all ${activeTab === tab.id ? 'border-pink-600 text-pink-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
+          <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 transition-all ${activeTab === tab.id ? 'border-pink-600 text-pink-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
             {tab.label}
           </button>
         ))}
@@ -1053,7 +1053,7 @@ const ProjectWorkspace = () => {
                 <span className="text-[10px] font-bold bg-gray-900 text-white border border-gray-900 px-2 py-0.5 rounded-full">PAID PROJECT</span>
               </div>
               <p className="text-gray-500 text-xs mb-3">Pay per person, per role, set by the project owner. Paid on verified completion. No badges are awarded on paid projects. Leaving mid-project forfeits your pay.</p>
-              <div className="space-y-1.5">
+              <div className="grid gap-1.5 md:grid-cols-2">
                 {(project.teamRoles || []).map((r, i) => (
                   <div key={i} className="flex items-center justify-between bg-white border border-gray-200 rounded-lg px-3 py-2">
                     <span className="text-gray-900 text-sm font-medium">{r.role} <span className="text-gray-400 text-xs">x{r.count || 1}</span></span>
@@ -1082,7 +1082,7 @@ const ProjectWorkspace = () => {
             {teamMembers.length === 0 ? (
               <p className="text-gray-400 text-sm text-center py-6">No team members yet.</p>
             ) : (
-              <div className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {teamMembers.map((member, i) => (
                   <div key={i} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
                     {member.photoURL ? (

@@ -260,9 +260,9 @@ const Conference = () => {
 
         {/* Questions */}
         <section className="py-16 sm:py-20 bg-gray-50 border-t border-gray-200">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 text-center mb-8">Questions</h2>
-            <div className="space-y-3">
+            <div className="grid gap-3 md:grid-cols-2 items-start">
               {[
                 ['Who can attend?', 'The conference is free for She Model Tech members. Joining is free too: create an account, and you can register once registration opens.'],
                 ['When and where is it?', `${c.dateText ? `Date: ${c.dateText}.` : 'The date will be announced here soon.'} ${c.venue ? `Venue: ${c.venue}.` : 'The venue will be announced too.'}`],

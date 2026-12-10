@@ -142,7 +142,7 @@ const FounderGroup = () => {
   if (group === undefined) return <div className="flex justify-center py-16"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-pink-600" /></div>;
   if (group === null) {
     return (
-      <div className="max-w-6xl mx-auto [&>*]:max-w-2xl">
+      <div className="max-w-6xl mx-auto">
         <p className="text-gray-900 font-semibold">This team group doesn’t exist any more.</p>
         <Link to="/founders" className="inline-block mt-3 text-sm font-semibold text-pink-700 hover:underline">← Back to Founders</Link>
       </div>
@@ -150,7 +150,7 @@ const FounderGroup = () => {
   }
   if (!canRead) {
     return (
-      <div className="max-w-6xl mx-auto [&>*]:max-w-2xl">
+      <div className="max-w-6xl mx-auto">
         <Link to="/founders" className="text-sm font-semibold text-gray-600 hover:text-gray-900">← Founders</Link>
         <h1 className="text-2xl font-bold text-gray-900 mt-3">{group.name}</h1>
         {isInvited ? (

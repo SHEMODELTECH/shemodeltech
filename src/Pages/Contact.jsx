@@ -76,7 +76,7 @@ const Contact = () => {
     <div className="min-h-screen bg-white flex flex-col">
       <Navbar />
       <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-12">
-        <div className="max-w-6xl mx-auto [&>*]:max-w-2xl">
+        <div className="max-w-6xl mx-auto">
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Contact us</h1>
           <p className="text-gray-600 mt-1">Send us a message and we’ll reply by email within a few working days.</p>
 

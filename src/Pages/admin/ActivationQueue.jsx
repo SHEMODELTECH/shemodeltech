@@ -152,7 +152,7 @@ const ActivationQueue = () => {
   const partners = companies.filter((c) => c.tier === 'partner');
 
   return (
-    <div className="max-w-6xl mx-auto [&>*]:max-w-3xl">
+    <div className="max-w-6xl mx-auto">
       <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Access &amp; activation</h1>
       <p className="text-gray-500 text-sm mb-6">
         Confirm payments and switch company access on. Access is granted here and nowhere else,
@@ -176,7 +176,7 @@ const ActivationQueue = () => {
         Payment claims {claims.length > 0 && `(${claims.length})`}
       </h2>
       {claims.length === 0 && <p className="text-gray-500 text-sm mb-8">No claims waiting.</p>}
-      <div className="space-y-3 mb-10">
+      <div className="grid gap-3 md:grid-cols-2 mb-10">
         {claims.map((c) => (
           <div key={c.id} className="bg-white border border-gray-200 rounded-xl p-4">
             <p className="font-bold text-gray-900 text-sm">{c.companyName}</p>
@@ -214,7 +214,7 @@ const ActivationQueue = () => {
       <p className="text-gray-500 text-xs mb-3">
         For companies you invoice, comp, or simply want to give access to.
       </p>
-      <div className="space-y-2 mb-10">
+      <div className="grid gap-2 lg:grid-cols-2 mb-10">
         {companies
           .filter((c) => c.tier !== 'partner')
           .map((c) => (

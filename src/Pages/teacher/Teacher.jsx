@@ -865,7 +865,7 @@ const TeacherEditor = ({ access }) => {
   const label = 'block text-sm font-semibold text-gray-800 mb-1';
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="max-w-6xl mx-auto">
       <Link to={id ? `/teacher/${id}` : '/teacher'} className="text-sm font-semibold text-gray-600 hover:text-gray-900">
         {id ? 'Back to the course' : 'Back to the Mentor Hub'}
       </Link>
@@ -1614,7 +1614,7 @@ const TeacherViewer = ({ access }) => {
   }
 
   return (
-    <div className={course.kind === 'html' ? '' : 'max-w-4xl mx-auto'}>
+    <div className={course.kind === 'html' ? '' : 'max-w-6xl mx-auto'}>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="min-w-0">
           <Link to="/teacher" className="text-sm font-semibold text-gray-600 hover:text-gray-900">Mentor Hub</Link>

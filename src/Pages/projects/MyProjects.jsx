@@ -129,12 +129,11 @@ const MyProjects = () => {
   return (
     <>
       <div className="min-h-screen overflow-x-hidden" style={{ backgroundColor: '#ffffff' }}>
-        <div className="container mx-auto px-4 sm:px-6 max-w-5xl py-20 sm:py-28">
+        <div className="max-w-6xl mx-auto pb-16">
           {/* Header */}
           <div className="text-center mb-10">
             <h1
-              className="text-3xl sm:text-4xl md:text-5xl font-black text-gray-900 mb-2"
-              style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.8)' }}
+              className="text-2xl sm:text-3xl md:text-4xl font-black text-gray-900 mb-2"
             >
               My{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-pink-500">
@@ -241,21 +240,21 @@ const MyProjects = () => {
                 {applications.length === 0 && (
                   <Link
                     to="/projects"
-                    className="px-6 py-3 bg-gradient-to-r from-pink-500 to-pink-600 text-gray-900 font-bold rounded-xl text-sm transition-all hover:from-pink-500 hover:to-pink-600"
+                    className="px-6 py-3 bg-gradient-to-r from-pink-500 to-pink-600 text-white font-bold rounded-xl text-sm transition-all hover:from-pink-500 hover:to-pink-600"
                   >
                     Browse Projects
                   </Link>
                 )}
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="grid gap-4 lg:grid-cols-2">
                 {(sortBy === 'oldest'
                   ? [...filteredApplications].reverse()
                   : filteredApplications
                 ).map((app) => (
                   <div
                     key={app.id}
-                    className="bg-gray-50 border border-gray-200 rounded-xl p-5 hover:bg-white/[0.07] transition-all"
+                    className="bg-gray-50 border border-gray-200 rounded-xl p-5 hover:bg-white hover:border-pink-300 transition-all"
                   >
                     <Link to={`/projects/${app.projectId}`} className="block">
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -331,13 +330,13 @@ const MyProjects = () => {
                 )}
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="grid gap-4 lg:grid-cols-2">
                 {(sortBy === 'oldest' ? [...filteredPosted].reverse() : filteredPosted).map(
                   (project) => (
                     <Link
                       key={project.id}
                       to={`/projects/${project.id}`}
-                      className="block bg-gray-50 border border-gray-200 rounded-xl p-5 hover:bg-white/[0.07] transition-all"
+                      className="block bg-gray-50 border border-gray-200 rounded-xl p-5 hover:bg-white hover:border-pink-300 transition-all"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div className="flex-1 min-w-0">
@@ -380,17 +379,17 @@ const MyProjects = () => {
                 <p className="text-gray-400 text-sm mb-6">Complete projects to earn tech badges</p>
                 <Link
                   to="/projects"
-                  className="px-6 py-3 bg-gradient-to-r from-pink-500 to-pink-600 text-gray-900 font-bold rounded-xl text-sm transition-all hover:from-pink-500 hover:to-pink-600"
+                  className="px-6 py-3 bg-gradient-to-r from-pink-500 to-pink-600 text-white font-bold rounded-xl text-sm transition-all hover:from-pink-500 hover:to-pink-600"
                 >
                   Browse Projects
                 </Link>
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="grid gap-4 lg:grid-cols-2">
                 {badges.map((badge) => (
                   <div
                     key={badge.id}
-                    className="bg-gray-50 border border-gray-200 rounded-xl p-5 hover:bg-white/[0.07] transition-all"
+                    className="bg-gray-50 border border-gray-200 rounded-xl p-5 hover:bg-white hover:border-pink-300 transition-all"
                   >
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 bg-gradient-to-r from-pink-500 to-pink-600 rounded-xl flex items-center justify-center text-gray-900 flex-shrink-0">

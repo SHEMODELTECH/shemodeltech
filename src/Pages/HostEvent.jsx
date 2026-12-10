@@ -167,7 +167,7 @@ const HostEvent = () => {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 box-content pt-4 sm:pt-6 lg:pt-8 pb-12">
       <EventsTabs />
-      <div className="max-w-3xl">
+      <div>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Host an event</h1>

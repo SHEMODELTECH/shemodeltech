@@ -128,7 +128,7 @@ const GenerateProject = () => {
   if (!isAdmin) return null;
 
   return (
-    <div className="max-w-6xl mx-auto [&>*]:max-w-3xl">
+    <div className="max-w-6xl mx-auto">
       <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Generate Project</h1>
       <p className="text-gray-500 text-sm mb-6">Pick a project from the library of {TEMPLATE_COUNT} current AI and tech projects. Each has a problem statement, a 6-week plan, and roles across the badge tracks. Projects already on the board are skipped. It publishes in lead recruitment: anyone can apply to lead, and the confirmed lead adds any extra roles and opens the team.</p>
 
@@ -190,7 +190,7 @@ const GenerateProject = () => {
           )}
           <div>
             <p className="text-gray-400 text-xs uppercase tracking-wider font-semibold mb-2">Roles (the lead can add roles, but can't remove or reduce these)</p>
-            <div className="space-y-2">
+            <div className="grid gap-2 md:grid-cols-2">
               {draft.proposedRoles.map((r, i) => (
                 <div key={i} className="flex items-start justify-between gap-3 bg-gray-50 border border-gray-100 rounded-lg p-3">
                   <div className="min-w-0">

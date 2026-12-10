@@ -24,10 +24,10 @@ const ProposeProjectPage = () => {
     })();
   }, [currentUser]);
 
-  if (allowed === null) return <p className="text-gray-500 text-sm">Loading...</p>;
+  if (allowed === null) return <div className="max-w-6xl mx-auto"><p className="text-gray-500 text-sm">Loading...</p></div>;
   if (!allowed) {
     return (
-      <div className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-2xl p-6">
+      <div className="max-w-6xl mx-auto bg-white border border-gray-200 rounded-2xl p-6 sm:p-8">
         <h1 className="text-xl font-bold text-gray-900">Propose a project</h1>
         <p className="text-gray-700 mt-2">
           This unlocks after you complete at least one project, as a lead or a collaborator, and earn your first badge.
@@ -39,7 +39,7 @@ const ProposeProjectPage = () => {
     );
   }
   return (
-    <div className="max-w-6xl mx-auto [&>*]:max-w-3xl">
+    <div className="max-w-6xl mx-auto">
       <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-4">Propose a project</h1>
       <ProposeProject startOpen />
     </div>

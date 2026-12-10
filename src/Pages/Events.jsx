@@ -287,7 +287,7 @@ export const EventDetail = () => {
   return (
     <div className="min-h-screen bg-white flex flex-col">
       <Navbar />
-      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-10"><div className="max-w-6xl mx-auto [&>*]:max-w-3xl">
+      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-10"><div className="max-w-6xl mx-auto">
         <Link to="/events" className="text-sm font-semibold text-pink-700 hover:underline">← All events</Link>
         {e === undefined ? (
           <div className="flex justify-center py-20"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-pink-600" /></div>

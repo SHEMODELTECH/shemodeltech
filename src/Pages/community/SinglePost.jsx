@@ -659,10 +659,10 @@ const SinglePost = () => {
   // Loading State
   if (loading) {
     return (
-      <div className="min-h-screen overflow-x-hidden bg-gray-50">
+      <div className="min-h-screen overflow-x-hidden bg-white">
         
-        <div className="container mx-auto px-3 xs:px-4 sm:px-6 py-6 xs:py-8 max-w-4xl">
-          <div className="bg-white rounded-lg xs:rounded-xl sm:rounded-2xl shadow-sm p-4 xs:p-5 sm:p-6 md:p-8">
+        <div className="max-w-6xl mx-auto">
+          <div className="bg-white border border-gray-200 rounded-lg xs:rounded-xl sm:rounded-2xl shadow-sm p-4 xs:p-5 sm:p-6 md:p-8">
             <div className="animate-pulse space-y-4 xs:space-y-5 sm:space-y-6">
               <div className="h-4 xs:h-5 sm:h-6 bg-gray-200 rounded w-3/4"></div>
               <div className="space-y-2 xs:space-y-3">
@@ -679,10 +679,10 @@ const SinglePost = () => {
   // Not Found State
   if (notFound) {
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-white">
         
-        <div className="container mx-auto px-3 xs:px-4 sm:px-6 py-6 xs:py-8 max-w-4xl">
-          <div className="bg-white rounded-lg xs:rounded-xl sm:rounded-2xl shadow-sm p-6 xs:p-8 sm:p-10 md:p-12 text-center">
+        <div className="max-w-6xl mx-auto">
+          <div className="bg-white border border-gray-200 rounded-lg xs:rounded-xl sm:rounded-2xl shadow-sm p-6 xs:p-8 sm:p-10 md:p-12 text-center">
             <div className="max-w-md mx-auto">
               <div className="text-5xl xs:text-6xl sm:text-7xl mb-4 xs:mb-5 sm:mb-6">🔍</div>
               <h2 className="text-xl xs:text-2xl sm:text-3xl font-bold text-gray-900 mb-2 xs:mb-3 sm:mb-4">
@@ -707,10 +707,10 @@ const SinglePost = () => {
   if (!post) return null;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-white">
       
 
-      <div className="container mx-auto px-3 xs:px-4 sm:px-6 py-4 xs:py-6 sm:py-8 max-w-4xl">
+      <div className="max-w-6xl mx-auto">
         {/* Back Button */}
         <button
           onClick={() => navigate('/community')}
@@ -723,7 +723,7 @@ const SinglePost = () => {
         </button>
 
         {/* Main Post Card */}
-        <div className="bg-white rounded-lg xs:rounded-xl sm:rounded-2xl shadow-sm hover:shadow-md transition-shadow mb-4 xs:mb-5 sm:mb-6">
+        <div className="bg-white border border-gray-200 rounded-lg xs:rounded-xl sm:rounded-2xl shadow-sm hover:shadow-md transition-shadow mb-4 xs:mb-5 sm:mb-6">
           <div className="p-4 xs:p-5 sm:p-6 md:p-8">
             {/* Post Header */}
             <div className="flex items-start justify-between mb-4 xs:mb-5 sm:mb-6">
@@ -993,7 +993,7 @@ const SinglePost = () => {
         </div>
 
         {/* Replies Section */}
-        <div className="bg-white rounded-lg xs:rounded-xl sm:rounded-2xl shadow-sm">
+        <div className="bg-white border border-gray-200 rounded-lg xs:rounded-xl sm:rounded-2xl shadow-sm">
           <div className="p-4 xs:p-5 sm:p-6 md:p-8">
             <h2 className="text-lg xs:text-xl sm:text-2xl font-bold text-gray-900 mb-4 xs:mb-5 sm:mb-6">
               Replies ({replies.length})

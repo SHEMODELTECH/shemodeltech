@@ -14,12 +14,12 @@ const LEVELS = [
 ];
 
 const Badges = () => (
-  <div className="max-w-6xl mx-auto [&>*]:max-w-4xl">
+  <div className="max-w-6xl mx-auto">
     <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">How badges work</h1>
     <p className="text-gray-600 mt-2">Verified proof of real work. Earned on projects, never bought.</p>
 
     {/* How you earn one */}
-    <ol className="mt-6 grid grid-cols-3 gap-2 sm:gap-3 list-none p-0">
+    <ol className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 list-none p-0">
       {['Join a project', 'Build with your team', 'Get reviewed'].map((t, i) => (
         <li key={t} className="rounded-xl bg-white border border-gray-200 p-3 sm:p-4 text-center">
           <span className="mx-auto w-7 h-7 rounded-full bg-pink-600 text-white text-sm font-bold flex items-center justify-center">{i + 1}</span>
@@ -31,7 +31,7 @@ const Badges = () => (
     {/* Four levels, per track */}
     <section className="mt-8 rounded-2xl bg-[#FDF2F7] border border-pink-100 p-5 sm:p-6" aria-labelledby="levels-h">
       <h2 id="levels-h" className="text-lg font-bold text-gray-900">Four levels in each track</h2>
-      <div className="mt-5 grid grid-cols-4 gap-2 items-end">
+      <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-2 items-end">
         {LEVELS.map(([lvl, needs, size]) => (
           <div key={lvl} className="flex flex-col items-center text-center">
             <TierBadge image="/Images/TechDev.png" alt={`${lvl} badge`} level={lvl} size={size} showLabel={false} />
@@ -45,7 +45,7 @@ const Badges = () => (
     {/* Six tracks: tap one to see what it's about and the careers that fit */}
     <h2 className="text-lg font-bold text-gray-900 mt-8">Six tracks</h2>
     <p className="text-sm text-gray-600 mt-1 mb-3">Tap a track to see the careers that fit it.</p>
-    <TrackGuide columns={2} />
+    <TrackGuide columns={3} />
 
     {/* What they unlock */}
     <h2 className="text-lg font-bold text-gray-900 mt-8 mb-3">What badges unlock</h2>

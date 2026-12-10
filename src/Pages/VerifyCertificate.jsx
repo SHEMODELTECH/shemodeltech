@@ -56,9 +56,9 @@ const VerifyCertificate = () => {
   const valid = result?.found && result?.valid;
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen bg-white flex flex-col">
       <Navbar />
-      <div className="flex-1 w-full max-w-xl mx-auto px-4 py-12 sm:py-16">
+      <div className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold text-gray-900">Verify a certificate</h1>
           <p className="text-gray-500 text-sm mt-1">
@@ -67,7 +67,7 @@ const VerifyCertificate = () => {
         </div>
 
         {/* Lookup */}
-        <form onSubmit={lookup} className="flex gap-2 mb-8">
+        <form onSubmit={lookup} className="flex gap-2 mb-8 max-w-2xl mx-auto">
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}

@@ -89,7 +89,7 @@ const Team = () => {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-28 sm:pt-32 pb-16">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 sm:pt-32 pb-16">
         <p className="text-xs font-bold tracking-widest text-pink-600 uppercase">Our team</p>
         <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mt-2">The people behind She Model Tech</h1>
         <p className="text-gray-600 mt-3 max-w-2xl">We’re a volunteer-powered nonprofit helping women learn, build, and lead in technology. Join us and help shape what comes next.</p>

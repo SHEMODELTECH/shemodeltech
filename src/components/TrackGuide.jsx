@@ -9,7 +9,7 @@ import { BADGE_TRACKS, TRACK_GUIDE } from '../config/badgeTracks';
 const TrackGuide = ({ onChoose = null, selected = '', columns = 1, defaultOpen = null }) => {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className={`grid gap-3 items-start ${columns === 2 ? 'sm:grid-cols-2' : ''}`}>
+    <div className={`grid gap-3 items-start ${columns === 3 ? 'sm:grid-cols-2 lg:grid-cols-3' : columns === 2 ? 'sm:grid-cols-2' : ''}`}>
       {BADGE_TRACKS.map((t) => {
         const g = TRACK_GUIDE[t.name] || { about: t.desc, careers: [] };
         const isOpen = open === t.name;

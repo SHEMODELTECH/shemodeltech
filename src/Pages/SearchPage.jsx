@@ -126,7 +126,7 @@ const SearchPage = () => {
   );
 
   return (
-    <div className="max-w-6xl mx-auto [&>*]:max-w-2xl">
+    <div className="max-w-6xl mx-auto">
       <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Search</h1>
       <p className="text-gray-500 text-sm mb-5">Find members, projects, and courses.</p>
 
@@ -167,7 +167,7 @@ const SearchPage = () => {
           {memberResults.length > 0 && (
             <div>
               <SectionHeader>Members</SectionHeader>
-              <div className="space-y-1.5">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {memberResults.map(u => (
                   <button
                     key={u.uid}
@@ -198,7 +198,7 @@ const SearchPage = () => {
           {projectResults.length > 0 && (
             <div>
               <SectionHeader>Projects</SectionHeader>
-              <div className="space-y-1.5">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {projectResults.map(p => (
                   <button
                     key={p.id}
@@ -221,7 +221,7 @@ const SearchPage = () => {
           {courseResults.length > 0 && (
             <div>
               <SectionHeader>Courses</SectionHeader>
-              <div className="space-y-1.5">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {courseResults.map((c) => (
                   <button
                     key={c.track + c.slug}
