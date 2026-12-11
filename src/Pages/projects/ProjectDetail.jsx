@@ -994,23 +994,16 @@ const ProjectDetail = () => {
                     >
                       Open Workspace
                     </button>
-                    {myApp && !project.isPaid && project.status !== 'completed' && (
-                      <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-gray-700">
-                        <label htmlFor="my-track" className="font-semibold">Your badge track:</label>
-                        <select id="my-track" value={myApp.badgeTrack || roleTrack({ role: myApp.role, track: (project.teamRoles || []).find((x) => x.role === myApp.role)?.track })}
-                          onChange={async (e) => {
-                            const v = e.target.value;
-                            try {
-                              await updateDoc(doc(db, 'project_applications', myApp.id), { badgeTrack: v });
-                              setMyApp((a) => ({ ...a, badgeTrack: v }));
-                              toast.success(`This project now counts toward ${trackByKey(v)?.name}.`);
-                            } catch (err) { toast.error('Could not change your track.'); }
-                          }}
-                          className="border border-gray-300 rounded-lg px-2 py-1 text-xs">
-                          {BADGE_TRACKS.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}
-                        </select>
-                      </div>
-                    )}
+                    {myApp && !project.isPaid && (() => {
+                      const t = trackByKey(myApp.badgeTrack || roleTrack({ role: myApp.role, track: (project.teamRoles || []).find((x) => x.role === myApp.role)?.track }));
+                      if (!t) return null;
+                      return (
+                        <p className="mt-3 text-xs text-gray-600">
+                          This project counts toward <span className="font-semibold text-pink-700">{t.name}</span>.
+                          {project.status !== 'completed' && <> You can change your badge track in the workspace under "My role".</>}
+                        </p>
+                      );
+                    })()}
                   </div>
                 ) : hasApplied ? (
                   <div className="text-center py-4">
@@ -1178,7 +1171,7 @@ const ProjectDetail = () => {
                                   className={`text-left rounded-xl border p-2.5 flex items-center gap-2 ${on ? 'border-pink-500 bg-pink-50 ring-1 ring-pink-500' : 'border-gray-200 bg-white hover:border-pink-300'}`}>
                                   <img src={t.img} alt="" className="w-8 h-8 object-contain shrink-0" />
                                   <span className="min-w-0">
-                                    <span className="block text-xs font-bold text-gray-900">{t.name}</span>
+                                    <span className="block text-xs font-bold text-gray-900">{t.name}{t.key === roleTrack(sel || { role: applyForm.role }) && <span className="ml-1 text-[10px] font-semibold text-pink-600">Suggested</span>}</span>
                                     <span className="block text-[11px] text-gray-500 leading-tight">{t.desc}</span>
                                   </span>
                                 </button>
@@ -1186,7 +1179,8 @@ const ProjectDetail = () => {
                             })}
                           </div>
                           <p className="text-gray-500 text-xs mt-1">
-                            One track per project. Your level counts within the track you choose; your lead confirms it matches your work. You can change it until the project is completed.
+                            We picked {trackByKey(roleTrack(sel || { role: applyForm.role }))?.name} because it is this role's suggested track. Keep it, or choose another if your work fits better.
+                            {' '}One track per project. Your level counts within the track you choose; your lead confirms it matches your work. You can change it in the workspace until the project is completed.
                           </p>
                         </fieldset>
                       );

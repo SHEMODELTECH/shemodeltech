@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { doc, getDoc, updateDoc, collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, deleteDoc, arrayUnion, arrayRemove, where, getDocs, limitToLast, setDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, deleteDoc, arrayUnion, arrayRemove, where, getDocs, limitToLast, setDoc, documentId } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import LeadCheckIn from '../../components/LeadCheckIn';
 import DeadlineBanner from '../../components/DeadlineBanner';
@@ -19,6 +19,7 @@ import { teamForumLink, buildMentionables, findMentions, splitMentions, sendTeam
 import { getUserDocCached } from '../../utils/firestoreHelpers';
 import { isUnpublished } from '../../utils/projectPublishing';
 import { writeErrorMessage } from '../../utils/emailVerification';
+import { BADGE_TRACKS, roleTrack, trackByKey } from '../../config/badgeTracks';
 
 const formatTime = (ts) => {
   if (!ts) return '';
@@ -269,6 +270,33 @@ const ProjectWorkspace = () => {
             : m;
         });
 
+        // People on the team (project.members) without an approved application,
+        // e.g. a replaced lead kept on by staff, still belong in the list.
+        const covered = new Set(enriched.flatMap((m) => [m.applicantUid, m.applicantId, m.uid, m.applicantEmail]).filter(Boolean));
+        const extraUids = (project.members || []).filter(
+          (m) => m && !m.includes('@') && m !== project.submitterId && !covered.has(m)
+        );
+        for (let i = 0; i < extraUids.length; i += 30) {
+          try {
+            const extraSnap = await getDocs(query(collection(db, 'users'), where(documentId(), 'in', extraUids.slice(i, i + 30))));
+            extraSnap.docs.forEach((d) => {
+              const u = d.data();
+              if (u.email && covered.has(u.email)) return;
+              enriched.push({
+                id: `member_${d.id}`,
+                applicantUid: d.id,
+                applicantEmail: u.email || null,
+                applicantName: u.displayName || u.email || 'Team member',
+                displayName: u.displayName || u.email || 'Team member',
+                role: 'Team member',
+                photoURL: u.photoURL || null,
+                uid: d.id,
+                noApplication: true,
+              });
+            });
+          } catch (e) {}
+        }
+
         // Add owner
         const ownerEntry = {
           applicantName: project.submitterName || project.contactName || 'Project Owner',
@@ -367,8 +395,25 @@ const ProjectWorkspace = () => {
 
   // My own approved application on this project (used for the leave flow + my pay).
   const myMembership = teamMembers.find(m =>
-    !m.isOwner && (m.applicantUid === currentUser?.uid || m.applicantEmail === currentUser?.email)
+    !m.isOwner && !m.noApplication && (m.applicantUid === currentUser?.uid || m.applicantEmail === currentUser?.email)
   );
+
+  // A member's badge track on this project: the one she chose, else her role's suggested track.
+  const trackFor = (m) => m?.badgeTrack || roleTrack({ role: m?.role, track: (project?.teamRoles || []).find((x) => x.role === m?.role)?.track });
+  const [savingTrack, setSavingTrack] = useState(false);
+  const changeMyTrack = async (v) => {
+    if (!myMembership || !v) return;
+    setSavingTrack(true);
+    try {
+      await updateDoc(doc(db, 'project_applications', myMembership.id), { badgeTrack: v });
+      setTeamMembers((list) => list.map((m) => (m.id === myMembership.id ? { ...m, badgeTrack: v } : m)));
+      toast.success(`This project now counts toward ${trackByKey(v)?.name}.`);
+    } catch (err) {
+      toast.error('Could not change your track.');
+    } finally {
+      setSavingTrack(false);
+    }
+  };
 
   // Leave the project. On paid projects this forfeits the member's pay,
   // requires a stated reason, and automatically opens a dispute record so
@@ -754,7 +799,7 @@ const ProjectWorkspace = () => {
   );
 
   return (
-    <div className="w-full max-w-6xl mx-auto">
+    <div className="w-full max-w-3xl mx-auto">
       <button onClick={() => navigate(`/projects/${projectId}`)} className="text-gray-500 hover:text-gray-900 text-sm mb-4 flex items-center gap-1">
         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
         Back to Project
@@ -788,10 +833,44 @@ const ProjectWorkspace = () => {
       {/* Last week or done: a slim nudge to host a demo day */}
       <DemoDayStrip project={project} projectId={projectId} uid={currentUser?.uid} />
 
+      {/* My role: the member's role and the badge track this project counts toward.
+          She can change the track until the project is completed (badges are awarded then). */}
+      {myMembership && !isOwner && !project.isPaid && (() => {
+        const mine = trackFor(myMembership);
+        const t = trackByKey(mine);
+        const suggested = roleTrack({ role: myMembership.role, track: (project.teamRoles || []).find((x) => x.role === myMembership.role)?.track });
+        const locked = project.status === 'completed';
+        return (
+          <div className="mb-5 bg-white border border-pink-100 rounded-xl p-4 flex flex-wrap items-center gap-3">
+            {t?.img && <img src={t.img} alt="" className="w-10 h-10 object-contain shrink-0" />}
+            <div className="flex-1 min-w-[12rem]">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-pink-600">My role</p>
+              <p className="text-sm font-bold text-gray-900">{myMembership.role || 'Team member'}</p>
+              <p className="text-xs text-gray-500">
+                {locked
+                  ? `This project counted toward ${t?.name || 'your track'}.`
+                  : 'Your badge for this project is awarded in this track when the project is completed.'}
+              </p>
+            </div>
+            {locked ? (
+              <span className="text-xs font-semibold bg-pink-50 text-pink-700 border border-pink-100 rounded-full px-3 py-1">{t?.name}</span>
+            ) : (
+              <div className="flex items-center gap-2 text-xs text-gray-700">
+                <label htmlFor="ws-my-track" className="font-semibold">Badge track</label>
+                <select id="ws-my-track" value={mine} disabled={savingTrack} onChange={(e) => changeMyTrack(e.target.value)}
+                  className="border border-gray-300 rounded-lg px-2 py-1.5 text-xs bg-white disabled:opacity-60">
+                  {BADGE_TRACKS.map((x) => <option key={x.key} value={x.key}>{x.name}{x.key === suggested ? ' (suggested)' : ''}</option>)}
+                </select>
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto">
+      <div className="flex gap-1 mb-6 border-b border-gray-200">
         {tabs.map(tab => (
-          <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 transition-all ${activeTab === tab.id ? 'border-pink-600 text-pink-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
+          <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-all ${activeTab === tab.id ? 'border-pink-600 text-pink-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
             {tab.label}
           </button>
         ))}
@@ -1053,7 +1132,7 @@ const ProjectWorkspace = () => {
                 <span className="text-[10px] font-bold bg-gray-900 text-white border border-gray-900 px-2 py-0.5 rounded-full">PAID PROJECT</span>
               </div>
               <p className="text-gray-500 text-xs mb-3">Pay per person, per role, set by the project owner. Paid on verified completion. No badges are awarded on paid projects. Leaving mid-project forfeits your pay.</p>
-              <div className="grid gap-1.5 md:grid-cols-2">
+              <div className="space-y-1.5">
                 {(project.teamRoles || []).map((r, i) => (
                   <div key={i} className="flex items-center justify-between bg-white border border-gray-200 rounded-lg px-3 py-2">
                     <span className="text-gray-900 text-sm font-medium">{r.role} <span className="text-gray-400 text-xs">x{r.count || 1}</span></span>
@@ -1082,7 +1161,7 @@ const ProjectWorkspace = () => {
             {teamMembers.length === 0 ? (
               <p className="text-gray-400 text-sm text-center py-6">No team members yet.</p>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="space-y-3">
                 {teamMembers.map((member, i) => (
                   <div key={i} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
                     {member.photoURL ? (
@@ -1096,7 +1175,12 @@ const ProjectWorkspace = () => {
                       <a href={`/profile/${encodeURIComponent(member.applicantUid || member.uid || member.applicantEmail)}`} className="text-gray-900 text-sm font-semibold hover:text-pink-600 hover:underline">
                         {member.displayName || member.applicantName}
                       </a>
-                      <p className="text-gray-500 text-xs">{member.role}</p>
+                      <p className="text-gray-500 text-xs">
+                        {member.role}
+                        {!project?.isPaid && !member.isOwner && !member.noApplication && trackByKey(trackFor(member)) && (
+                          <span className="ml-2 text-[10px] font-semibold bg-pink-50 text-pink-700 border border-pink-100 rounded-full px-2 py-0.5">{trackByKey(trackFor(member)).name}</span>
+                        )}
+                      </p>
                       <PresenceView info={teamPresence[member.uid]} className="mt-0.5" />
                       <div className="flex items-center gap-3 mt-0.5">
                         {member.portfolioUrl && <a href={member.portfolioUrl} target="_blank" rel="noopener noreferrer" className="text-pink-600 text-[10px] hover:underline">Portfolio</a>}
