@@ -26,7 +26,6 @@ import {
   deleteDoc,
   query,
   where,
-  orderBy,
   limit,
   serverTimestamp,
 } from 'firebase/firestore';
@@ -89,10 +88,20 @@ export const buildSchedule = (startDate, endDate = null) => {
 };
 
 /** Next sequential cohort number. */
+// Reads every cohort (a small collection) rather than "highest number, limit 1":
+// that query skips cohorts saved without a number (or with it as text), so a
+// new cohort could get a name that's already taken, like a second "Cohort 2".
 export const getNextCohortNumber = async () => {
-  const snap = await getDocs(query(collection(db, 'cohorts'), orderBy('number', 'desc'), limit(1)));
-  if (snap.empty) return 1;
-  return (snap.docs[0].data().number || 0) + 1;
+  const snap = await getDocs(collection(db, 'cohorts'));
+  let max = 0;
+  snap.docs.forEach((d) => {
+    const c = d.data();
+    const n = Number(c.number);
+    if (Number.isFinite(n) && n > max) max = n;
+    const fromName = Number((String(c.name || '').match(/cohort\s+(\d+)/i) || [])[1]);
+    if (Number.isFinite(fromName) && fromName > max) max = fromName;
+  });
+  return max + 1;
 };
 
 /** The cohort currently building (what members see as "this cohort"). */
@@ -157,7 +166,7 @@ export const createCohort = async ({ startDate, startTime = '09:00', endDate = n
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
-  return { id: ref.id, number, ...schedule };
+  return { id: ref.id, number, ...schedule, startAt };
 };
 
 export const setCohortStatus = async (cohortId, status) =>

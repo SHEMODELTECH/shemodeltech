@@ -136,7 +136,8 @@ const loadOpenProjects = () => {
   ).then((snap) =>
     snap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
-      .filter((p) => p.reviewStatus !== 'rejected' && p.unpublished !== true)
+      // Draft cohort projects stay hidden until the cohort is published.
+      .filter((p) => p.reviewStatus !== 'rejected' && p.unpublished !== true && p.isActive !== false)
   );
   openCache = { at: Date.now(), promise };
   // A failed read is not cached.

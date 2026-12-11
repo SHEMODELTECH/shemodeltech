@@ -210,7 +210,35 @@ const CohortManager = () => {
         setSponsorReqs((xs) => xs.filter((x) => x.id !== req.id));
         setSponsorReqId('');
       }
-      toast.success(`Cohort ${c.number} created. Generate its projects next.`);
+      // Create the cohort's draft projects straight away (the number chosen
+      // above), so the new cohort is never an empty card. They stay hidden from
+      // members until you read the briefs and press Publish.
+      let made = 0;
+      try {
+        const res = await batchGenerateProjects(Number(count), {
+          cohortId: c.id,
+          cohortNumber: c.number,
+          startDate: c.startDate,
+          endDate: c.endDate,
+          startAt: c.startAt || null,
+          isPaid,
+          payPerPerson: isPaid ? Number(payPerPerson) || 0 : 0,
+          sponsor: req ? { uid: req.companyUid, name: req.companyName, requestId: req.id } : null,
+          teamSize: Math.max(2, Number(teamSize) || 4),
+          creator: { uid: currentUser.uid, name: currentUser.displayName || currentUser.email },
+          draft: true,
+        });
+        made = res.created || 0;
+        await updateCohort(c.id, { projectCount: made || Number(count) }).catch(() => {});
+      } catch (genErr) {
+        console.error(genErr);
+      }
+      if (made > 0) {
+        toast.success(`Cohort ${c.number} created with ${made} draft project${made === 1 ? '' : 's'}. Read the briefs, then press Publish to put them on the Projects page.`);
+        setOpenCohort(c.id);
+      } else {
+        toast.warn(`Cohort ${c.number} created, but its projects couldn’t be made. Press Generate on its card.`);
+      }
       setShowNew(false);
       setStartDate('');
       await load();
@@ -533,7 +561,7 @@ const CohortManager = () => {
             Everyone in the cohort starts at the same time and finishes on the same deadline. Leads can’t change these
             dates; they can request extra time, which you approve. On a paid cohort, leads can’t change anything in the
             project (content, roles, skills, or people needed). Lead applications stay open on each project until a
-            lead is assigned.
+            lead is assigned. The cohort’s projects are created as drafts: only staff see them until you press Publish.
           </p>
           <button
             onClick={create}

@@ -254,13 +254,16 @@ const ProjectsListing = () => {
     if (filters.timeline) result = result.filter((p) => p.timeline === filters.timeline);
     if (filters.payType === 'paid') result = result.filter((p) => !!p.isPaid);
     if (filters.payType === 'free') result = result.filter((p) => !p.isPaid);
+    // Draft cohort projects (not published yet) are for staff only. Members see
+    // them once the cohort is published in Projects > Create a project.
+    if (!['admin', 'editor'].includes(myProfile?.role)) result = result.filter((p) => p.isActive !== false);
     // Focus mode: paid company work and paid cohorts stay hidden until switched on.
     if (!isAdmin) {
       if (!features.paidProjects) result = result.filter((p) => !p.isCompanyPost && !p.isCompanyProject);
     }
     setFilteredProjects(result);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchQuery, filters, projects, features, isAdmin]);
+  }, [searchQuery, filters, projects, features, isAdmin, myProfile]);
 
   const clearFilters = () => {
     setSearchQuery('');
@@ -428,6 +431,11 @@ const ProjectsListing = () => {
                         {project.projectTitle}
                       </h3>
                       <div className="flex items-center gap-1.5 flex-shrink-0">
+                        {project.isActive === false && (
+                          <span className="flex-shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold bg-gray-900 text-white" title="Only staff see this. Publish the cohort to show it to members.">
+                            Draft
+                          </span>
+                        )}
                         <ProjectPayBadge isPaid={!!project.isPaid} size="xs" />
                         <span
                           className={`flex-shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold ${

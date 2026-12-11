@@ -108,6 +108,8 @@ const gatherProjectCandidates = async (currentUser, appliedProjectIds) => {
       .filter(p =>
         p.applicationsOpen !== false &&
         p.reviewStatus !== 'rejected' &&
+        p.isActive !== false && // draft cohort projects aren't published yet
+        p.unpublished !== true &&
         p.submitterId !== currentUser.uid &&
         p.submitterEmail !== currentUser.email &&
         !applied.has(p.id)

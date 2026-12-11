@@ -9,7 +9,7 @@
 
 import { collection, addDoc, getDocs, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { pickCohortSet } from './projectTemplates';
+import { pickCohortSet, PROJECT_TEMPLATES } from './projectTemplates';
 import { logActivity as logProof } from './activityFeed';
 import { DEFAULT_PROJECTS_PER_COHORT } from './cohorts';
 
@@ -46,9 +46,23 @@ export const batchGenerateProjects = async (count = DEFAULT_PROJECTS_PER_COHORT,
     teamSize = null,
     draft = true,
   } = opts;
-  const snap = await getDocs(collection(db, 'projects')).catch(() => null);
-  const used = snap ? snap.docs.map((d) => d.data().projectTitle || d.data().title) : [];
-  const templates = pickCohortSet(count, { teamSize, exclude: used, theme: opts.theme || null });
+  // Skip every brief already on the site. Matching on the title alone let an
+  // existing project come back as a duplicate once its title had been edited
+  // (leads refine their brief), so the original template title and the brief
+  // text are checked too. If projects can't be read, stop rather than guess.
+  const snap = await getDocs(collection(db, 'projects'));
+  const norm = (v) => String(v || '').trim().toLowerCase();
+  const usedTitles = new Set();
+  const usedText = new Set();
+  snap.docs.forEach((d) => {
+    const p = d.data();
+    [p.projectTitle, p.title, p.templateTitle].forEach((t) => t && usedTitles.add(norm(t)));
+    [p.projectDescription, p.problemStatement].forEach((t) => t && usedText.add(norm(t)));
+  });
+  const used = PROJECT_TEMPLATES
+    .filter((t) => usedTitles.has(norm(t.projectTitle)) || usedText.has(norm(t.projectDescription)) || usedText.has(norm(t.problemStatement)))
+    .map((t) => t.projectTitle);
+  const templates = pickCohortSet(count, { teamSize, exclude: [...usedTitles, ...used], theme: opts.theme || null });
   let created = 0,
     errors = 0;
   const ids = [];
@@ -57,6 +71,8 @@ export const batchGenerateProjects = async (count = DEFAULT_PROJECTS_PER_COHORT,
     try {
       const newRef = await addDoc(collection(db, 'projects'), {
         projectTitle: t.projectTitle,
+        // The library brief this came from, so it is never generated twice.
+        templateTitle: t.projectTitle,
         projectDescription: t.projectDescription,
         projectGoals: t.projectGoals || null,
         problemStatement: t.problemStatement || null,
