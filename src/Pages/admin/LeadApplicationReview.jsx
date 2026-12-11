@@ -6,7 +6,10 @@
 // Applications). For any applicant, staff can open her profile and suggest
 // she leads or collaborates on this project or another (SuggestBox).
 // Collaborators are approved or declined by the project's lead, from the
-// project dashboard.
+// project dashboard, and staff can accept or reject them here too, at any time.
+// Newest applications are always on top, and details show without a click.
+// A lead who was replaced shows as "Former lead", with Keep on team as
+// collaborator / Remove from team.
 //
 // The view is organised BY PROJECT rather than by applicant, because that is
 // the decision you're actually making: "four people want to lead Project A and
@@ -18,6 +21,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { collection, query, where, getDocs, documentId } from 'firebase/firestore';
+import { staffAddMember, staffApproveApplication, staffRejectApplication, staffRemoveMember, recordFormerLeadDecision } from '../../utils/staffTeam';
 import { db } from '../../firebase/config';
 import { useAuth } from '../../context/AuthContext';
 import { toast } from 'react-toastify';
@@ -47,6 +51,8 @@ const STATUS_STYLE = {
   [LEAD_APP_STATUS.ASSIGNED]: 'bg-pink-600 text-white',
   [LEAD_APP_STATUS.OFFERED_ROLE]: 'bg-gray-100 text-gray-800',
   [LEAD_APP_STATUS.REJECTED]: 'bg-red-100 text-red-600',
+  former_lead: 'bg-gray-200 text-gray-700',
+  assigned_elsewhere: 'bg-gray-100 text-gray-600',
 };
 
 const STATUS_LABEL = {
@@ -55,6 +61,23 @@ const STATUS_LABEL = {
   [LEAD_APP_STATUS.ASSIGNED]: 'Assigned',
   [LEAD_APP_STATUS.OFFERED_ROLE]: 'Offered a role',
   [LEAD_APP_STATUS.REJECTED]: 'Not selected',
+  former_lead: 'Former lead',
+  assigned_elsewhere: 'Leading another project',
+};
+
+const PENDING_LEAD = [LEAD_APP_STATUS.SUBMITTED, LEAD_APP_STATUS.INTERVIEW_SCHEDULED];
+const secs = (a) => a.createdAt?.seconds || 0;
+
+/**
+ * What a lead application means for THIS project right now. An application
+ * marked "assigned" whose person no longer leads the project is a former lead.
+ */
+const leadAppState = (app, project) => {
+  if (app.status !== LEAD_APP_STATUS.ASSIGNED) return app.status;
+  if (app.assignedProjectId && app.assignedProjectId !== project.id) return 'assigned_elsewhere';
+  if (project.submitterId && project.submitterId !== app.applicantUid) return 'former_lead';
+  if (!project.leadConfirmed) return 'former_lead';
+  return LEAD_APP_STATUS.ASSIGNED;
 };
 
 // `bare`: shown inside Manage projects (no page heading or padding).
@@ -73,7 +96,9 @@ const LeadApplicationReview = ({ bare = false }) => {
   // qualified, so their applications are tagged. uid -> { mentor, team }
   const [tags, setTags] = useState({});
   const [loading, setLoading] = useState(true);
-  const [expanded, setExpanded] = useState(null);
+  // Pending applications show their decision options by default; this flips one open or closed.
+  const [toggled, setToggled] = useState({});
+  const flip = (key) => setToggled((t) => ({ ...t, [key]: !t[key] }));
   // Members' project proposals waiting for a decision.
   const [proposals, setProposals] = useState([]);
   const [declining, setDeclining] = useState(null);
@@ -110,7 +135,7 @@ const LeadApplicationReview = ({ bare = false }) => {
         if (!a.projectId) return;
         (collab[a.projectId] = collab[a.projectId] || []).push(a);
       });
-      Object.values(collab).forEach((list) => list.sort((x, y) => (x.createdAt?.seconds || 0) - (y.createdAt?.seconds || 0)));
+      Object.values(collab).forEach((list) => list.sort((x, y) => (y.createdAt?.seconds || 0) - (x.createdAt?.seconds || 0))); // newest first
       setCollabByProject(collab);
       const apps = appSnap.docs
         .map((d) => ({ id: d.id, ...d.data() }))
@@ -196,6 +221,11 @@ const LeadApplicationReview = ({ bare = false }) => {
     setBusy(null);
   };
 
+  const onActConfirm = (key, question, fn, ok) => {
+    if (!window.confirm(question)) return;
+    act(key, fn, ok);
+  };
+
   if (permsLoading || loading) {
     return <div className="min-h-screen grid place-items-center text-gray-500">Loading…</div>;
   }
@@ -204,7 +234,22 @@ const LeadApplicationReview = ({ bare = false }) => {
   // Show every applicant (including decided ones) under each project they ranked.
   const grouped = groupByProject(applications, projects, { includeDecided: true })
     .filter((g) => !g.project.leadConfirmed || g.applicants.length > 0 || (collabByProject[g.project.id] || []).length > 0)
-    .sort((a, b) => Number(a.project.leadConfirmed || false) - Number(b.project.leadConfirmed || false));
+    .map((g) => {
+      // Every application on this project, newest first, with ones that still
+      // need a decision on top (lead and collaborator together).
+      const rows = [
+        ...g.applicants.map((app) => {
+          const state = leadAppState(app, g.project);
+          const group = PENDING_LEAD.includes(state) ? 0 : state === 'former_lead' && !app.formerLeadDecision ? 1 : 2;
+          return { kind: 'lead', app, state, group };
+        }),
+        ...(collabByProject[g.project.id] || []).map((app) => ({ kind: 'collab', app, state: 'submitted', group: 0 })),
+      ].sort((x, y) => x.group - y.group || secs(y.app) - secs(x.app));
+      const newest = Math.max(0, ...rows.filter((r) => r.group === 0).map((r) => secs(r.app)));
+      return { ...g, rows, newest, pending: rows.filter((r) => r.group < 2).length };
+    })
+    .sort((a, b) => Number(b.pending > 0) - Number(a.pending > 0) || b.newest - a.newest
+      || Number(a.project.leadConfirmed || false) - Number(b.project.leadConfirmed || false));
   const waiting = applications.filter((a) => ['submitted', 'interview_scheduled'].includes(a.status));
   const collabWaiting = Object.values(collabByProject).reduce((n, l) => n + l.length, 0);
   const unled = projects.filter((p) => !p.leadConfirmed);
@@ -336,7 +381,7 @@ const LeadApplicationReview = ({ bare = false }) => {
       />
 
       <div className="space-y-4">
-        {grouped.map(({ project, applicants }) => {
+        {grouped.map(({ project, applicants, rows }) => {
           const fallbacks = project.leadConfirmed
             ? []
             : getFallbackCandidates(applications, project.id);
@@ -352,7 +397,7 @@ const LeadApplicationReview = ({ bare = false }) => {
                       {project.projectTitle || project.title}
                     </h2>
                     <p className="text-gray-500 text-xs mt-0.5">
-                      {[project.industryTrack, `${applicants.length} to lead`, `${(collabByProject[project.id] || []).length} to collaborate`].filter(Boolean).join(' · ')}
+                      {[project.industryTrack, `${applicants.filter((a) => PENDING_LEAD.includes(a.status)).length} to lead`, `${(collabByProject[project.id] || []).length} to collaborate`].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                   {project._notLive ? (
@@ -383,138 +428,194 @@ const LeadApplicationReview = ({ bare = false }) => {
                 </div>
               )}
 
-              {applicants.map((app) => {
-                const open = expanded === `${project.id}_${app.id}`;
-                const decided = [
-                  LEAD_APP_STATUS.ASSIGNED,
-                  LEAD_APP_STATUS.OFFERED_ROLE,
-                  LEAD_APP_STATUS.REJECTED,
-                ].includes(app.status);
-                return (
-                  <div key={app.id} className="border-b border-gray-100 last:border-0">
-                    <div className="flex items-stretch">
-                    <button
-                      type="button"
-                      onClick={() => setExpanded(open ? null : `${project.id}_${app.id}`)}
-                      className="flex-1 min-w-0 text-left p-4 sm:p-5 hover:bg-gray-50 transition-colors"
-                    >
-                      <div className="flex items-center gap-3 flex-wrap">
-                        <span
-                          className={`shrink-0 w-6 h-6 rounded-full grid place-items-center text-[10px] font-bold ${
-                            app.rank === 1 ? 'bg-pink-600 text-white' : 'bg-gray-200 text-gray-600'
-                          }`}
-                        >
-                          {app.rank}
-                        </span>
-                        <span className="font-semibold text-gray-900 text-sm">
-                          {app.applicantName}
-                        </span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-600 text-white">Lead</span>
-                        {tags[app.applicantUid]?.mentor && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-50 text-pink-700 border border-pink-100" title="Considered first when equally qualified">Mentor</span>
-                        )}
-                        {tags[app.applicantUid]?.team && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-900 text-white" title="Considered first when equally qualified">Team</span>
-                        )}
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${STATUS_STYLE[app.status] || ''}`}
-                        >
-                          {STATUS_LABEL[app.status] || app.status}
-                        </span>
-                        {app.availabilityHours && (
-                          <span className="text-gray-400 text-xs">
-                            {app.availabilityHours}h/week
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                    {/* Her profile, in a new tab so the review stays open. */}
-                    {(app.applicantUid || app.applicantEmail) && (
-                      <a
-                        href={`/profile/${encodeURIComponent(app.applicantUid || app.applicantEmail)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex-shrink-0 self-center mr-4 sm:mr-5 text-xs font-semibold text-pink-700 border border-pink-200 hover:bg-pink-50 px-3 py-1.5 rounded-lg"
-                      >
-                        View profile
-                      </a>
-                    )}
-                    </div>
-
-                    {open && (
-                      <ApplicantPanel
-                        app={app}
-                        project={project}
-                        projects={projects}
-                        allProjects={allProjects}
-                        decided={decided}
-                        busy={busy}
-                        reviewer={currentUser}
-                        onAct={act}
-                      />
-                    )}
-                  </div>
+              {rows.map(({ kind, app, state }) => {
+                const profileLink = (app.applicantUid || app.applicantEmail) && (
+                  <a
+                    href={`/profile/${encodeURIComponent(app.applicantUid || app.applicantEmail)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-shrink-0 self-start text-xs font-semibold text-pink-700 border border-pink-200 hover:bg-pink-50 px-3 py-1.5 rounded-lg"
+                  >
+                    View profile
+                  </a>
                 );
-              })}
+                const applied = secs(app) ? `Applied ${new Date(secs(app) * 1000).toLocaleDateString()}` : null;
 
-              {/* Collaborator applications for this project (decided by its lead). */}
-              {(collabByProject[project.id] || []).map((app) => {
-                const open = expanded === `${project.id}_c_${app.id}`;
-                return (
-                  <div key={app.id} className="border-b border-gray-100 last:border-0">
-                    <div className="flex items-stretch">
-                      <button
-                        type="button"
-                        onClick={() => setExpanded(open ? null : `${project.id}_c_${app.id}`)}
-                        className="flex-1 min-w-0 text-left p-4 sm:p-5 hover:bg-gray-50 transition-colors"
-                      >
-                        <div className="flex items-center gap-3 flex-wrap">
-                          <span className="font-semibold text-gray-900 text-sm">{app.applicantName}</span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-900 text-white">Collaborator</span>
-                          {app.role && <span className="text-gray-500 text-xs">{app.role}</span>}
-                          {tags[app.applicantUid]?.mentor && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-50 text-pink-700 border border-pink-100">Mentor</span>
-                          )}
-                          {(app.staffSuggestions || []).length > 0 && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-50 text-pink-700">Suggested</span>
-                          )}
+                if (kind === 'collab') {
+                  const key = `${project.id}_c_${app.id}`;
+                  const k = (x) => `${app.id}_${x}`;
+                  return (
+                    <div key={key} className="border-b border-gray-100 last:border-0 p-4 sm:p-5">
+                      <div className="flex items-start gap-3">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-3 flex-wrap">
+                            <span className="font-semibold text-gray-900 text-sm">{app.applicantName}</span>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-900 text-white">Collaborator</span>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-gray-100 text-gray-700">Applied</span>
+                            {app.role && <span className="text-gray-500 text-xs">{app.role}</span>}
+                            {tags[app.applicantUid]?.mentor && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-50 text-pink-700 border border-pink-100">Mentor</span>
+                            )}
+                            {(app.staffSuggestions || []).length > 0 && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-50 text-pink-700">Suggested</span>
+                            )}
+                          </div>
+                          <div className="text-sm text-gray-700 space-y-1 mt-2">
+                            {applied && <p className="text-xs text-gray-400">{applied}{app.applicantEmail ? ` · ${app.applicantEmail}` : ''}</p>}
+                            {app.skills && <p><span className="text-gray-500">Skills:</span> {app.skills}</p>}
+                            {app.applicantBadgeLevel && <p><span className="text-gray-500">Badge level:</span> {app.applicantBadgeLevel}</p>}
+                            {app.message && <p className="whitespace-pre-wrap">{app.message}</p>}
+                            {app.portfolioUrl && <a href={app.portfolioUrl} target="_blank" rel="noopener noreferrer" className="text-pink-700 text-xs font-semibold hover:underline">Portfolio</a>}
+                          </div>
                         </div>
-                      </button>
-                      {(app.applicantUid || app.applicantEmail) && (
-                        <a
-                          href={`/profile/${encodeURIComponent(app.applicantUid || app.applicantEmail)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex-shrink-0 self-center mr-4 sm:mr-5 text-xs font-semibold text-pink-700 border border-pink-200 hover:bg-pink-50 px-3 py-1.5 rounded-lg"
-                        >
-                          View profile
-                        </a>
-                      )}
-                    </div>
-                    {open && (
-                      <div className="px-4 sm:px-5 pb-5 bg-gray-50/60 space-y-3">
-                        <div className="text-sm text-gray-700 space-y-1">
-                          {app.skills && <p><span className="text-gray-500">Skills:</span> {app.skills}</p>}
-                          {app.applicantBadgeLevel && <p><span className="text-gray-500">Badge level:</span> {app.applicantBadgeLevel}</p>}
-                          {app.message && <p className="whitespace-pre-wrap">{app.message}</p>}
-                          {app.portfolioUrl && <a href={app.portfolioUrl} target="_blank" rel="noopener noreferrer" className="text-pink-700 text-xs font-semibold hover:underline">Portfolio</a>}
-                        </div>
-                        <p className="text-xs text-gray-600">
-                          {project.leadConfirmed
-                            ? <>The lead approves or declines collaborators. <a href={`/projects/owner-dashboard#project-${project.id}`} className="text-pink-700 font-semibold hover:underline">Open the project dashboard</a></>
-                            : 'This project has no lead yet; collaborators are decided once a lead is chosen.'}
-                        </p>
-                        <SuggestBox
-                          source="collaborator"
-                          app={app}
-                          applied="collaborate"
-                          project={project}
-                          allProjects={allProjects}
-                          busy={busy}
-                          reviewer={currentUser}
-                          onAct={act}
-                        />
+                        {profileLink}
                       </div>
+                      <div className="mt-3">
+                        <p className="text-xs font-bold text-gray-900 mb-2">
+                          {project.leadConfirmed ? 'Accept or reject her application to join the team' : 'Accept or reject her application to join the team (the project has no lead yet)'}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={busy === k('accept')}
+                            onClick={() => onActConfirm(k('accept'), `Accept ${app.applicantName} into the team of "${project.projectTitle || project.title}"?`,
+                              () => staffApproveApplication(app, project, currentUser), `${app.applicantName} is now on the team.`)}
+                            className="bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white text-xs font-semibold px-4 py-2 rounded-lg"
+                          >
+                            Accept into team
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy === k('reject')}
+                            onClick={() => onActConfirm(k('reject'), `Reject ${app.applicantName}'s application?`,
+                              () => staffRejectApplication(app, project, currentUser), 'Application rejected.')}
+                            className="border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 text-xs font-semibold px-4 py-2 rounded-lg"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      </div>
+                      <details className="mt-3">
+                        <summary className="text-xs font-semibold text-gray-600 cursor-pointer">Suggest something else instead (another project or role)</summary>
+                        <div className="mt-2">
+                          <SuggestBox
+                            source="collaborator"
+                            app={app}
+                            applied="collaborate"
+                            project={project}
+                            allProjects={allProjects}
+                            busy={busy}
+                            reviewer={currentUser}
+                            onAct={act}
+                          />
+                        </div>
+                      </details>
+                    </div>
+                  );
+                }
+
+                // Lead application
+                const key = `${project.id}_${app.id}`;
+                const pending = PENDING_LEAD.includes(state);
+                const open = pending ? !toggled[key] : !!toggled[key];
+                const decided = !pending;
+                const onTeam = (project.members || []).includes(app.applicantUid);
+                const k = (x) => `${app.id}_${x}`;
+                return (
+                  <div key={key} className={`border-b border-gray-100 last:border-0 p-4 sm:p-5 ${state === 'former_lead' ? 'bg-gray-50' : ''}`}>
+                    <div className="flex items-start gap-3">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-3 flex-wrap">
+                          <span
+                            className={`shrink-0 w-6 h-6 rounded-full grid place-items-center text-[10px] font-bold ${
+                              app.rank === 1 ? 'bg-pink-600 text-white' : 'bg-gray-200 text-gray-600'
+                            }`}
+                            title={`Choice #${app.rank}`}
+                          >
+                            {app.rank}
+                          </span>
+                          <span className="font-semibold text-gray-900 text-sm">{app.applicantName}</span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-600 text-white">Lead</span>
+                          {tags[app.applicantUid]?.mentor && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-50 text-pink-700 border border-pink-100" title="Considered first when equally qualified">Mentor</span>
+                          )}
+                          {tags[app.applicantUid]?.team && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-900 text-white" title="Considered first when equally qualified">Team</span>
+                          )}
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${STATUS_STYLE[state] || ''}`}>
+                            {STATUS_LABEL[state] || state}
+                          </span>
+                          {app.availabilityHours && <span className="text-gray-400 text-xs">{app.availabilityHours}h/week</span>}
+                        </div>
+                        {state !== 'former_lead' && (
+                          <div className="mt-2">
+                            {applied && <p className="text-xs text-gray-400 mb-1">{applied}{app.applicantEmail ? ` · ${app.applicantEmail}` : ''} · ranked {app.rankedProjectIds?.length || 0} project{app.rankedProjectIds?.length === 1 ? '' : 's'}, this is choice #{app.rank}</p>}
+                            {app.pitch && <p className="text-gray-700 text-sm whitespace-pre-wrap">{app.pitch}</p>}
+                            {app.experience && (
+                              <p className="text-gray-600 text-sm whitespace-pre-wrap mt-1"><span className="text-gray-900 text-xs font-bold">Experience: </span>{app.experience}</p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      {profileLink}
+                    </div>
+
+                    {state === 'former_lead' ? (
+                      <div className="mt-3">
+                        <p className="text-xs text-gray-700 mb-2">
+                          She no longer leads this project{project.submitterName ? ` (${project.submitterName} does now)` : ''}.{' '}
+                          {onTeam ? 'She is still on the team as a collaborator.' : 'She is not on the team.'}
+                          {app.formerLeadDecision ? ` Decided: ${app.formerLeadDecision === 'kept' ? 'kept on the team' : 'removed from the team'}.` : ' Decide what happens next:'}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={busy === k('keep') || (onTeam && app.formerLeadDecision === 'kept')}
+                            onClick={() => onActConfirm(k('keep'), `Keep ${app.applicantName} on the team as a collaborator?`, async () => {
+                              if (!onTeam) await staffAddMember({ project, uid: app.applicantUid, staff: currentUser });
+                              await recordFormerLeadDecision(app.id, 'kept', currentUser);
+                            }, `${app.applicantName} stays on the team as a collaborator.`)}
+                            className="bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white text-xs font-semibold px-4 py-2 rounded-lg"
+                          >
+                            Keep on team as collaborator
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy === k('drop') || (!onTeam && app.formerLeadDecision === 'removed')}
+                            onClick={() => onActConfirm(k('drop'), `Remove ${app.applicantName} from the team of "${project.projectTitle || project.title}"?`, async () => {
+                              if (onTeam) await staffRemoveMember({ project, uid: app.applicantUid, email: app.applicantEmail, name: app.applicantName, role: 'Former lead', staff: currentUser, reason: 'Former lead, removed by She Model Tech' });
+                              await recordFormerLeadDecision(app.id, 'removed', currentUser);
+                            }, `${app.applicantName} removed from the team.`)}
+                            className="border border-red-300 text-red-700 hover:bg-red-50 disabled:opacity-50 text-xs font-semibold px-4 py-2 rounded-lg"
+                          >
+                            Remove from team
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => flip(key)}
+                          className="mt-3 text-xs font-semibold text-gray-600 underline"
+                        >
+                          {open ? 'Hide decision options' : decided ? 'Show notes and options' : 'Show decision options'}
+                        </button>
+                        {open && (
+                          <div className="mt-3 -mx-4 sm:-mx-5">
+                            <ApplicantPanel
+                              app={app}
+                              project={project}
+                              projects={projects}
+                              allProjects={allProjects}
+                              decided={decided}
+                              busy={busy}
+                              reviewer={currentUser}
+                              onAct={act}
+                            />
+                          </div>
+                        )}
+                      </>
                     )}
                   </div>
                 );
@@ -619,18 +720,6 @@ const ApplicantPanel = ({ app, project, projects, allProjects = projects, decide
 
   return (
     <div className="px-4 sm:px-5 pb-5 bg-gray-50/60">
-      <p className="text-gray-700 text-sm whitespace-pre-wrap mb-3">{app.pitch}</p>
-      {app.experience && (
-        <>
-          <p className="text-gray-900 text-xs font-bold mb-1">Experience</p>
-          <p className="text-gray-600 text-sm whitespace-pre-wrap mb-3">{app.experience}</p>
-        </>
-      )}
-      <p className="text-gray-400 text-xs mb-5">
-        Ranked {app.rankedProjectIds?.length || 0} project
-        {app.rankedProjectIds?.length === 1 ? '' : 's'} &middot; applied as choice #{app.rank}
-      </p>
-
       {!decided && (
         <>
           {/* Interview */}
