@@ -35,6 +35,9 @@ import {
   updateCohortProject,
   setProjectTeamSize,
   deleteCohortProject,
+  hasTeam,
+  removeProjectFromCohort,
+  normalizeProjectTitle,
 } from '../../utils/cohorts';
 import { batchGenerateProjects } from '../../utils/batchGenerateProjects';
 import { logActivity as logProof } from '../../utils/activityFeed';
@@ -412,10 +415,23 @@ const CohortManager = () => {
   };
 
   const removeProject = async (project) => {
-    if (
-      !window.confirm(`Delete "${project.projectTitle || project.title}"? This cannot be undone.`)
-    )
+    const name = project.projectTitle || project.title;
+    // A project with a lead or members is never deleted from here: it is only
+    // taken out of the cohort, with its team and work kept.
+    if (hasTeam(project)) {
+      if (!window.confirm(`"${name}" has a lead or members, so it won’t be deleted. Take it out of this cohort instead? The project, its team and its workspace are kept, and no other project is changed.`)) return;
+      setBusy(project.id);
+      try {
+        await removeProjectFromCohort(project);
+        toast.success('Taken out of the cohort. The project itself is unchanged.');
+        await load();
+      } catch (e) {
+        toast.error(e.message || 'Could not take it out of the cohort.');
+      }
+      setBusy(null);
       return;
+    }
+    if (!window.confirm(`Delete "${name}"? This cannot be undone.`)) return;
     setBusy(project.id);
     try {
       await deleteCohortProject(project);
@@ -446,18 +462,32 @@ const CohortManager = () => {
   };
 
   const removeCohort = async (cohort) => {
-    if (!window.confirm(`Delete ${cohort.name} and all its projects? This cannot be undone.`))
-      return;
+    const row = cohorts.find((r) => r.cohort.id === cohort.id);
+    const projects = row ? row.projects : [];
+    const teamed = projects.filter(hasTeam);
+    const others = projects.length - teamed.length;
+    const msg = teamed.length
+      ? `Delete ${cohort.name}?\n\n${teamed.length === 1 ? 'This project has' : 'These projects have'} a lead or members, so ${teamed.length === 1 ? 'it' : 'they'} won’t be deleted. ${teamed.length === 1 ? 'It is' : 'They are'} only taken out of the cohort, with the team kept:\n${teamed.map((p) => `• ${p.projectTitle || p.title}`).join('\n')}\n\n${others ? `The other ${others} project${others === 1 ? '' : 's'} in this cohort will be deleted. ` : ''}No project in any other cohort is touched. This cannot be undone.`
+      : `Delete ${cohort.name} and its ${projects.length} project${projects.length === 1 ? '' : 's'}? No project in any other cohort is touched. This cannot be undone.`;
+    if (!window.confirm(msg)) return;
     setBusy(cohort.id);
     try {
-      const res = await deleteCohort(cohort.id);
-      toast.success(`Deleted ${cohort.name} and ${res.deletedProjects} projects.`);
+      const res = await deleteCohort(cohort.id, { keepTeams: true });
+      toast.success(`Deleted ${cohort.name}${res.deletedProjects ? ` and ${res.deletedProjects} project${res.deletedProjects === 1 ? '' : 's'}` : ''}.${res.keptProjects ? ` ${res.keptProjects} project${res.keptProjects === 1 ? ' with a team was' : 's with teams were'} kept, outside any cohort.` : ''}`);
       await load();
     } catch (e) {
-      toast.error(e.message);
+      toast.error(e.message || 'Could not delete the cohort.');
     }
     setBusy(null);
   };
+
+  // Which cohort each project name is used in, to flag the same name twice.
+  const nameUse = {};
+  cohorts.forEach(({ cohort, projects }) => projects.forEach((p) => {
+    const n = normalizeProjectTitle(p.projectTitle || p.title);
+    if (n) (nameUse[n] = nameUse[n] || []).push({ id: p.id, cohortName: cohort.name });
+  }));
+  const sameNameElsewhere = (pr) => (nameUse[normalizeProjectTitle(pr.projectTitle || pr.title)] || []).filter((x) => x.id !== pr.id);
 
   const advance = async (cohort, status) => {
     setBusy(cohort.id);
@@ -894,14 +924,23 @@ const CohortManager = () => {
                           <div className="flex items-start justify-between gap-3 flex-wrap">
                             <div className="min-w-0">
                               <p className="font-semibold text-gray-900 text-sm">
-                                {pr.projectTitle || pr.title}
+                                <Link to={`/projects/${pr.id}`} target="_blank" rel="noopener noreferrer" className="hover:underline" title="Open this exact project in a new tab">
+                                  {pr.projectTitle || pr.title}
+                                </Link>
                               </p>
+                              {sameNameElsewhere(pr).length > 0 && (
+                                <p className="text-red-700 text-[11px] font-semibold">
+                                  Same name as a project in {[...new Set(sameNameElsewhere(pr).map((x) => x.cohortName))].join(', ')}. Rename it with Edit.
+                                </p>
+                              )}
                               <p className="text-gray-400 text-[11px]">
                                 {pr.industryTrack}
                                 {pr.isActive === false ? ' · hidden' : ' · live'}
                                 {pr.leadConfirmed ? ` · led by ${pr.submitterName}` : ''}
                                 {pr.maxTeamSize ? ` · ${pr.maxTeamSize} people` : ''}
                                 {pr.members?.length ? ` · ${pr.members.length} members` : ''}
+                                {pr.status ? ` · ${String(pr.status).replace(/_/g, ' ')}` : ''}
+                                {` · ID ${pr.id.slice(0, 6)}`}
                               </p>
                             </div>
                             <div className="flex gap-2 shrink-0">
@@ -923,8 +962,9 @@ const CohortManager = () => {
                                 onClick={() => removeProject(pr)}
                                 disabled={busy === pr.id}
                                 className="text-gray-400 hover:text-red-600 text-xs font-semibold"
+                                title={hasTeam(pr) ? 'Has a lead or members: taken out of the cohort, not deleted' : 'Delete this project'}
                               >
-                                Delete
+                                {hasTeam(pr) ? 'Remove from cohort' : 'Delete'}
                               </button>
                             </div>
                           </div>

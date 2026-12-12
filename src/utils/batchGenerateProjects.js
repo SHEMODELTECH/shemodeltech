@@ -11,7 +11,7 @@ import { collection, addDoc, getDocs, serverTimestamp } from 'firebase/firestore
 import { db } from '../firebase/config';
 import { pickCohortSet, PROJECT_TEMPLATES } from './projectTemplates';
 import { logActivity as logProof } from './activityFeed';
-import { DEFAULT_PROJECTS_PER_COHORT } from './cohorts';
+import { DEFAULT_PROJECTS_PER_COHORT, uniqueProjectTitle, normalizeProjectTitle } from './cohorts';
 
 // Projects come from the library (projectTemplates.js). pickCohortSet spreads
 // them across themes, skips titles already on the board, and fits each team's
@@ -67,10 +67,15 @@ export const batchGenerateProjects = async (count = DEFAULT_PROJECTS_PER_COHORT,
     errors = 0;
   const ids = [];
 
+  // Names already on the site (and ones made in this batch): a project never
+  // gets the same name as another, even when the library has run out.
+  const takenNames = new Set(snap.docs.map((d) => normalizeProjectTitle(d.data().projectTitle || d.data().title)));
   for (const t of templates) {
     try {
+      const name = uniqueProjectTitle(t.projectTitle, takenNames, cohortNumber);
+      takenNames.add(normalizeProjectTitle(name));
       const newRef = await addDoc(collection(db, 'projects'), {
-        projectTitle: t.projectTitle,
+        projectTitle: name,
         // The library brief this came from, so it is never generated twice.
         templateTitle: t.projectTitle,
         projectDescription: t.projectDescription,
@@ -133,7 +138,7 @@ export const batchGenerateProjects = async (count = DEFAULT_PROJECTS_PER_COHORT,
             type: 'lead',
             actorName: 'She Model Tech',
             projectId: newRef.id,
-            projectTitle: t.projectTitle,
+            projectTitle: name,
             meta: 'Open to anyone, apply to lead',
           });
         } catch (_) {

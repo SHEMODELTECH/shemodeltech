@@ -14,6 +14,7 @@ import { toast } from 'react-toastify';
 import { pickTemplate, THEMES, TEMPLATE_COUNT, levelGuide, isStretch } from '../../utils/projectTemplates';
 import { trackByKey, roleTrack } from '../../config/badgeTracks';
 import { notifyLeadWaitlist } from '../../utils/projectProposals';
+import { isProjectTitleTaken } from '../../utils/cohorts';
 
 const GenerateProject = () => {
   const { currentUser } = useAuth();
@@ -67,6 +68,12 @@ const GenerateProject = () => {
     if (!draft) return;
     setSaving(true);
     try {
+      // Project names are unique across the site.
+      if (await isProjectTitleTaken(draft.projectTitle)) {
+        toast.error('A project with this name already exists. Press Regenerate for another one.');
+        setSaving(false);
+        return;
+      }
       const newRef = await addDoc(collection(db, 'projects'), {
         projectTitle: draft.projectTitle,
         projectDescription: draft.projectDescription,

@@ -264,27 +264,77 @@ export const updateCohort = async (cohortId, { name, startDate, startTime, endDa
 /**
  * Delete a cohort and every project in it.
  *
- * Refuses once anyone has joined: deleting a project out from under a team
- * destroys their work and their route to a badge. Remove the members first,
- * or cancel the cohort instead of deleting it.
+ * A project with a lead or members is never deleted with its cohort: deleting
+ * it would destroy that team's work and their route to a badge. Without
+ * keepTeams the delete is refused. With keepTeams those projects are kept,
+ * untouched except that they leave the cohort, and everything else goes.
  */
-export const deleteCohort = async (cohortId) => {
+export const deleteCohort = async (cohortId, { keepTeams = false } = {}) => {
   const projects = await getCohortProjects(cohortId);
-  const withTeams = projects.filter((p) => (p.members?.length || 0) > 0 || p.leadConfirmed);
-  if (withTeams.length) {
+  const withTeams = projects.filter(hasTeam);
+  if (withTeams.length && !keepTeams) {
     throw new Error(
       `${withTeams.length} project${withTeams.length === 1 ? ' has a lead or members' : 's have leads or members'}. ` +
         'Delete those individually first, or cancel the cohort instead.'
     );
   }
-  for (const p of projects) {
+  for (const p of withTeams) {
+    // eslint-disable-next-line no-await-in-loop
+    await removeProjectFromCohort(p);
+  }
+  const empty = projects.filter((p) => !hasTeam(p));
+  for (const p of empty) {
     // eslint-disable-next-line no-await-in-loop
     await deleteDoc(doc(db, 'projects', p.id));
     deleteProjectActivity(p.id);
   }
   await deleteDoc(doc(db, 'cohorts', cohortId));
-  return { deletedProjects: projects.length };
+  return { deletedProjects: empty.length, keptProjects: withTeams.length };
 };
+
+/** A lead or anyone on the team: such a project is never deleted in bulk. */
+export const hasTeam = (p) => (p.members?.length || 0) > 0 || !!p.leadConfirmed;
+
+/**
+ * Take a project out of its cohort without deleting it. Only the cohort link
+ * is cleared (cohortId, cohortNumber, isCohort); its team, lead, workspace and
+ * any other project are not touched.
+ */
+export const removeProjectFromCohort = async (project) => {
+  await updateDoc(doc(db, 'projects', project.id), {
+    cohortId: null,
+    cohortNumber: null,
+    isCohort: false,
+    removedFromCohort: project.cohortId || null,
+    updatedAt: serverTimestamp(),
+  });
+};
+
+// Project names are unique across the whole site (case and spaces ignored),
+// so two cohorts never show a project with the same name.
+const normTitle = (t) => String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+export const loadProjectTitles = async () => {
+  const snap = await getDocs(collection(db, 'projects'));
+  return snap.docs.map((d) => ({ id: d.id, title: normTitle(d.data().projectTitle || d.data().title) }));
+};
+
+export const isProjectTitleTaken = async (title, exceptId = null) => {
+  const n = normTitle(title);
+  if (!n) return false;
+  return (await loadProjectTitles()).some((x) => x.id !== exceptId && x.title === n);
+};
+
+/** A free version of a name: "Name", else "Name (Cohort 2)", else "Name (Cohort 2, 2)". */
+export const uniqueProjectTitle = (title, takenSet, cohortNumber = null) => {
+  const base = String(title || '').trim();
+  if (!takenSet.has(normTitle(base))) return base;
+  const tag = cohortNumber ? `Cohort ${cohortNumber}` : 'new';
+  let candidate = `${base} (${tag})`;
+  for (let i = 2; takenSet.has(normTitle(candidate)); i += 1) candidate = `${base} (${tag}, ${i})`;
+  return candidate;
+};
+export { normTitle as normalizeProjectTitle };
 
 /** Edit a generated brief before it is revealed. */
 // Fit a project's roles to a team size: the lead plus (size - 1) people.
@@ -315,7 +365,13 @@ export const updateCohortProject = async (
   { projectTitle, projectDescription, industryTrack }
 ) => {
   const updates = { updatedAt: serverTimestamp() };
-  if (projectTitle !== undefined) updates.projectTitle = projectTitle;
+  if (projectTitle !== undefined) {
+    if (!String(projectTitle).trim()) throw new Error('Give the project a name.');
+    if (await isProjectTitleTaken(projectTitle, projectId)) {
+      throw new Error('Another project already has this name. Choose a different one.');
+    }
+    updates.projectTitle = String(projectTitle).trim();
+  }
   if (projectDescription !== undefined) updates.projectDescription = projectDescription;
   if (industryTrack !== undefined) updates.industryTrack = industryTrack;
   await updateDoc(doc(db, 'projects', projectId), updates);
