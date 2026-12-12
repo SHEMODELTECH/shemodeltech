@@ -8,7 +8,8 @@
 // Collaborators are approved or declined by the project's lead, from the
 // project dashboard, and staff can accept or reject them here too, at any time.
 // Newest applications are always on top, and details show without a click.
-// A lead who was replaced shows as "Former lead", with Keep on team as
+// A lead who was replaced leaves the list like any decided application; under
+// "Show decided applications" she shows as "Former lead", with Keep on team as
 // collaborator / Remove from team.
 //
 // The view is organised BY PROJECT rather than by applicant, because that is
@@ -99,6 +100,7 @@ const LeadApplicationReview = ({ bare = false }) => {
   // Pending applications show their decision options by default; this flips one open or closed.
   const [toggled, setToggled] = useState({});
   const flip = (key) => setToggled((t) => ({ ...t, [key]: !t[key] }));
+  const [showDecided, setShowDecided] = useState(false);
   // Members' project proposals waiting for a decision.
   const [proposals, setProposals] = useState([]);
   const [declining, setDeclining] = useState(null);
@@ -240,14 +242,22 @@ const LeadApplicationReview = ({ bare = false }) => {
       const rows = [
         ...g.applicants.map((app) => {
           const state = leadAppState(app, g.project);
-          const group = PENDING_LEAD.includes(state) ? 0 : state === 'former_lead' && !app.formerLeadDecision ? 1 : 2;
+          // Once a lead is assigned or replaced, the former lead is decided too:
+          // keeping her on the team happens when the lead is changed (and in
+          // Staff controls → Team members), so she leaves this list.
+          const group = PENDING_LEAD.includes(state) ? 0 : 2;
           return { kind: 'lead', app, state, group };
         }),
         ...(collabByProject[g.project.id] || []).map((app) => ({ kind: 'collab', app, state: 'submitted', group: 0 })),
-      ].sort((x, y) => x.group - y.group || secs(y.app) - secs(x.app));
+      ]
+        // Decided applications leave the list (Show decided brings them back).
+        .filter((r) => showDecided || r.group < 2)
+        .sort((x, y) => x.group - y.group || secs(y.app) - secs(x.app));
       const newest = Math.max(0, ...rows.filter((r) => r.group === 0).map((r) => secs(r.app)));
       return { ...g, rows, newest, pending: rows.filter((r) => r.group < 2).length };
     })
+    // A project with a lead and nothing left to decide drops off the list.
+    .filter((g) => g.rows.length > 0 || !g.project.leadConfirmed)
     .sort((a, b) => Number(b.pending > 0) - Number(a.pending > 0) || b.newest - a.newest
       || Number(a.project.leadConfirmed || false) - Number(b.project.leadConfirmed || false));
   const waiting = applications.filter((a) => ['submitted', 'interview_scheduled'].includes(a.status));
@@ -263,6 +273,10 @@ const LeadApplicationReview = ({ bare = false }) => {
       <p className="text-gray-500 text-sm mb-6">
         {waiting.length} to lead &middot; {collabWaiting} to collaborate &middot;{' '}
         {unled.length} project{unled.length === 1 ? '' : 's'} need{unled.length === 1 ? 's' : ''} a lead
+        {' '}&middot;{' '}
+        <button type="button" onClick={() => setShowDecided((v) => !v)} className="text-pink-700 font-semibold underline">
+          {showDecided ? 'Hide decided applications' : 'Show decided applications'}
+        </button>
       </p>
 
 
@@ -381,6 +395,9 @@ const LeadApplicationReview = ({ bare = false }) => {
       />
 
       <div className="space-y-4">
+        {grouped.length === 0 && (
+          <p className="text-gray-500 text-sm bg-white border border-gray-200 rounded-xl p-5">Nothing is waiting for a decision.</p>
+        )}
         {grouped.map(({ project, applicants, rows }) => {
           const fallbacks = project.leadConfirmed
             ? []
@@ -570,9 +587,9 @@ const LeadApplicationReview = ({ bare = false }) => {
                         <div className="flex flex-wrap gap-2">
                           <button
                             type="button"
-                            disabled={busy === k('keep') || (onTeam && app.formerLeadDecision === 'kept')}
+                            disabled={busy === k('keep')}
                             onClick={() => onActConfirm(k('keep'), `Keep ${app.applicantName} on the team as a collaborator?`, async () => {
-                              if (!onTeam) await staffAddMember({ project, uid: app.applicantUid, staff: currentUser });
+                              await staffAddMember({ project, uid: app.applicantUid, email: app.applicantEmail, name: app.applicantName, role: 'Collaborator (former lead)', staff: currentUser });
                               await recordFormerLeadDecision(app.id, 'kept', currentUser);
                             }, `${app.applicantName} stays on the team as a collaborator.`)}
                             className="bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white text-xs font-semibold px-4 py-2 rounded-lg"
@@ -581,7 +598,7 @@ const LeadApplicationReview = ({ bare = false }) => {
                           </button>
                           <button
                             type="button"
-                            disabled={busy === k('drop') || (!onTeam && app.formerLeadDecision === 'removed')}
+                            disabled={busy === k('drop')}
                             onClick={() => onActConfirm(k('drop'), `Remove ${app.applicantName} from the team of "${project.projectTitle || project.title}"?`, async () => {
                               if (onTeam) await staffRemoveMember({ project, uid: app.applicantUid, email: app.applicantEmail, name: app.applicantName, role: 'Former lead', staff: currentUser, reason: 'Former lead, removed by She Model Tech' });
                               await recordFormerLeadDecision(app.id, 'removed', currentUser);
