@@ -239,7 +239,12 @@ const AppLayout = ({ children, flush = false }) => {
       {/* Top bar - one full-width sticky header on every page: logo (desktop),
           search, then the icons on the right. On phones the logo lives in the
           slide-in menu, so the bar is menu button, search, icons. */}
-      <header className="print:hidden sticky top-0 z-30 h-16 sm:h-[72px] flex items-center gap-2 sm:gap-4 px-2 sm:px-4 border-b border-gray-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 lg:px-5">
+      <header className="print:hidden sticky top-0 z-30 h-16 sm:h-[72px] flex items-center gap-2 sm:gap-4 px-2 sm:px-4 border-b border-gray-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 lg:pl-[20px] lg:pr-5">
+        {/* Logo + search group. On desktop it is exactly the sidebar width minus
+            the header's left padding (sidebar 340px / 396px at xl), so the end of
+            the search bar lines up with the sidebar's right edge. Keep these two
+            widths in step with the aside below. */}
+        <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0 lg:flex-none lg:w-[320px] xl:w-[376px]">
         <div className="flex items-center gap-2 flex-shrink-0">
           {!hideSidebar && (
           <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-lg hover:bg-gray-100 min-h-[60px] min-w-[44px] flex items-center justify-center flex-shrink-0">
@@ -257,10 +262,10 @@ const AppLayout = ({ children, flush = false }) => {
         {/* Global search bar - LinkedIn-style pill with a bold magnifier on
             the left. This is the only search entry point (it was removed from
             the sidebar and the mobile bottom bar). On desktop it sits right beside
-            the logo at a short, LinkedIn-like width (280px), and the spacer below
-            pushes the icons flush right. On phones it fills the space between the
+            the logo and ends where the sidebar ends (about 280px wide at xl), and
+            the spacer below pushes the icons flush right. On phones it fills the space between the
             menu button and the icons. */}
-        <form onSubmit={handleSearchSubmit} role="search" className="flex-1 w-full min-w-0 lg:flex-none lg:w-[280px]">
+        <form onSubmit={handleSearchSubmit} role="search" className="flex-1 w-full min-w-0">
           <div className="relative">
             <svg className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -275,6 +280,7 @@ const AppLayout = ({ children, flush = false }) => {
             />
           </div>
         </form>
+        </div>
 
         {/* Desktop-only spacer: pushes the icon group to the far right so the
             account/notification icons anchor to the top-right corner instead of
@@ -291,7 +297,7 @@ const AppLayout = ({ children, flush = false }) => {
           minus the bar, and the nav scrolls on its own if it is long. On phones
           it is the slide-in drawer with its own logo row. */}
       {!hideSidebar && (
-      <aside className={`print:hidden fixed inset-y-0 left-0 z-50 w-60 bg-white border-r border-gray-200 flex flex-col transform transition-transform duration-300 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:sticky lg:top-[72px] lg:h-[calc(100vh-72px)] lg:flex-shrink-0`}>
+      <aside className={`print:hidden fixed inset-y-0 left-0 z-50 w-60 lg:w-[340px] xl:w-[396px] bg-white border-r border-gray-200 flex flex-col transform transition-transform duration-300 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:sticky lg:top-[72px] lg:h-[calc(100vh-72px)] lg:flex-shrink-0`}>
         {/* Logo */}
         <div className="flex-shrink-0 flex items-center gap-2 px-5 h-16 sm:h-[72px] border-b border-gray-200 lg:hidden">
           {/* Same full She Model Tech wordmark as the public Navbar */}
