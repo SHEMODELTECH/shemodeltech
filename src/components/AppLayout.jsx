@@ -240,11 +240,8 @@ const AppLayout = ({ children, flush = false }) => {
           search, then the icons on the right. On phones the logo lives in the
           slide-in menu, so the bar is menu button, search, icons. */}
       <header className="print:hidden sticky top-0 z-30 h-16 sm:h-[72px] flex items-center gap-2 sm:gap-4 px-2 sm:px-4 border-b border-gray-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 lg:pl-[20px] lg:pr-5">
-        {/* Logo + search group. On desktop it is exactly the sidebar width minus
-            the header's left padding (sidebar 340px / 396px at xl), so the end of
-            the search bar lines up with the sidebar's right edge. Keep these two
-            widths in step with the aside below. */}
-        <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0 lg:flex-none lg:w-[320px] xl:w-[376px]">
+        {/* Logo + search group. */}
+        <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0 lg:flex-none">
         <div className="flex items-center gap-2 flex-shrink-0">
           {!hideSidebar && (
           <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-lg hover:bg-gray-100 min-h-[60px] min-w-[44px] flex items-center justify-center flex-shrink-0">
@@ -262,10 +259,10 @@ const AppLayout = ({ children, flush = false }) => {
         {/* Global search bar - LinkedIn-style pill with a bold magnifier on
             the left. This is the only search entry point (it was removed from
             the sidebar and the mobile bottom bar). On desktop it sits right beside
-            the logo and ends where the sidebar ends (about 280px wide at xl), and
+            the logo at a short, LinkedIn-like width (280px), and
             the spacer below pushes the icons flush right. On phones it fills the space between the
             menu button and the icons. */}
-        <form onSubmit={handleSearchSubmit} role="search" className="flex-1 w-full min-w-0">
+        <form onSubmit={handleSearchSubmit} role="search" className="flex-1 w-full min-w-0 lg:flex-none lg:w-[280px]">
           <div className="relative">
             <svg className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -293,11 +290,14 @@ const AppLayout = ({ children, flush = false }) => {
       </header>
 
       <div className="flex flex-1">
-      {/* Sidebar. On desktop it sits under the top bar, sticky, one screen tall
-          minus the bar, and the nav scrolls on its own if it is long. On phones
-          it is the slide-in drawer with its own logo row. */}
+      {/* Sidebar. On desktop it is an Instagram-style collapsible rail: a
+          narrow, icons-only strip fixed under the top bar. Hovering it (or
+          tabbing into it) widens it over the page to show the labels, without
+          moving the content, which is offset by the rail width only (see the
+          spacer after the aside). On phones it is the slide-in drawer with its
+          own logo row, unchanged. */}
       {!hideSidebar && (
-      <aside className={`print:hidden fixed inset-y-0 left-0 z-50 w-60 lg:w-[340px] xl:w-[396px] bg-white border-r border-gray-200 flex flex-col transform transition-transform duration-300 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:sticky lg:top-[72px] lg:h-[calc(100vh-72px)] lg:flex-shrink-0`}>
+      <aside className={`group/side print:hidden fixed inset-y-0 left-0 z-50 w-60 lg:w-[72px] lg:hover:w-64 lg:focus-within:w-64 lg:hover:shadow-xl lg:focus-within:shadow-xl lg:overflow-hidden bg-white border-r border-gray-200 flex flex-col transform transition-transform duration-300 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:top-[72px] lg:transition-[width,box-shadow] lg:duration-200`}>
         {/* Logo */}
         <div className="flex-shrink-0 flex items-center gap-2 px-5 h-16 sm:h-[72px] border-b border-gray-200 lg:hidden">
           {/* Same full She Model Tech wordmark as the public Navbar */}
@@ -310,7 +310,7 @@ const AppLayout = ({ children, flush = false }) => {
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 py-6 px-3 lg:px-5 space-y-3 lg:space-y-1.5 overflow-y-auto">
+        <nav className="flex-1 py-6 lg:py-4 px-3 space-y-3 lg:space-y-1 overflow-y-auto lg:overflow-x-hidden">
           {navItems.filter((item) => {
             if (item.hidden) return false;
             if (isStaffUser) return true;
@@ -328,18 +328,18 @@ const AppLayout = ({ children, flush = false }) => {
                 <div key={item.label}>
                   <button
                     onClick={() => toggle(o => !o)}
-                    className={`group w-full flex items-center gap-3 px-3 py-3 lg:px-4 lg:py-2.5 rounded-xl text-sm lg:text-base font-medium transition-all ${
+                    className={`group w-full flex items-center gap-3 lg:gap-4 px-3 py-3 lg:py-2.5 rounded-xl text-sm lg:text-[14px] font-medium transition-all ${
                       anyChildActive ? 'text-pink-700 bg-pink-50' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                     }`}
                   >
-                    <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={item.icon} /></svg>
-                    <span className="flex-1 text-left">{item.label}</span>
-                    <svg className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                    <svg className="w-5 h-5 lg:w-6 lg:h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={item.icon} /></svg>
+                    <span className="flex-1 text-left lg:opacity-0 lg:group-hover/side:opacity-100 lg:group-focus-within/side:opacity-100 lg:transition-opacity lg:whitespace-nowrap">{item.label}</span>
+                    <svg className={`w-4 h-4 flex-shrink-0 transition-transform lg:hidden lg:group-hover/side:block lg:group-focus-within/side:block ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
                   </button>
-                  <div className={`overflow-hidden transition-all duration-200 ${isOpen ? 'max-h-[200rem] mt-2' : 'max-h-0'}`}>
-                    <div className="ml-5 lg:ml-7 pl-3 lg:pl-4 border-l-2 border-gray-100 space-y-2 py-1">
+                  <div className={`overflow-hidden transition-all duration-200 lg:hidden lg:group-hover/side:block lg:group-focus-within/side:block ${isOpen ? 'max-h-[200rem] mt-2' : 'max-h-0'}`}>
+                    <div className="ml-5 lg:ml-6 pl-3 border-l-2 lg:whitespace-nowrap border-gray-100 space-y-2 py-1">
                       {item.children.map(child => child.heading ? (
-                        <p key={child.path} className="px-3 pt-3 pb-0.5 text-[10px] lg:text-xs font-bold uppercase tracking-wider text-gray-400 first:pt-1">
+                        <p key={child.path} className="px-3 pt-3 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 first:pt-1">
                           {child.heading}
                         </p>
                       ) : child.locked ? (
@@ -348,19 +348,19 @@ const AppLayout = ({ children, flush = false }) => {
                           role="note"
                           aria-disabled="true"
                           title="Unlocks after you complete at least one project as a lead or collaborator and earn your first badge."
-                          className="block px-3 py-2 rounded-lg text-sm lg:text-[0.95rem] text-gray-400 cursor-not-allowed"
+                          className="block px-3 py-2 rounded-lg text-sm lg:text-[13px] text-gray-400 cursor-not-allowed lg:whitespace-normal"
                         >
                           <span className="flex items-center gap-1.5">
                             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
                             {child.label}
                           </span>
-                          <span className="block text-[11px] lg:text-xs leading-snug mt-0.5">Unlocks after you complete a project (as a lead or collaborator) and earn your first badge.</span>
+                          <span className="block text-[11px] leading-snug mt-0.5">Unlocks after you complete a project (as a lead or collaborator) and earn your first badge.</span>
                         </div>
                       ) : (
                         <Link
                           key={child.path}
                           to={child.path}
-                          className={`block px-3 py-2 lg:py-2.5 rounded-lg text-sm lg:text-[0.95rem] transition-all ${
+                          className={`block px-3 py-2 rounded-lg text-sm lg:text-[13px] transition-all ${
                             isActive(child.path) ? 'bg-pink-600 text-white font-semibold shadow-sm' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100 font-medium'
                           }`}
                         >
@@ -378,16 +378,17 @@ const AppLayout = ({ children, flush = false }) => {
               <Link
                 key={item.path}
                 to={item.path}
-                className={`group flex items-center gap-3 px-3 py-3 lg:px-4 lg:py-2.5 rounded-xl text-sm lg:text-base font-medium transition-all ${
+                title={item.label}
+                className={`group relative flex items-center gap-3 lg:gap-4 px-3 py-3 lg:py-2.5 rounded-xl text-sm lg:text-[14px] font-medium transition-all ${
                   active ? 'bg-pink-600 text-white shadow-sm' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                 }`}
               >
                 {item.icon && (
-                  <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={item.icon} /></svg>
+                  <svg className="w-5 h-5 lg:w-6 lg:h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={item.icon} /></svg>
                 )}
-                <span className="flex-1">{item.label}</span>
+                <span className="flex-1 lg:opacity-0 lg:group-hover/side:opacity-100 lg:group-focus-within/side:opacity-100 lg:transition-opacity lg:whitespace-nowrap">{item.label}</span>
                 {item.badge > 0 && (
-                  <span className={`text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold ${active ? 'bg-white/25 text-white' : 'bg-red-500 text-white'}`}>
+                  <span className={`text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold lg:absolute lg:top-1 lg:left-[30px] lg:w-4 lg:h-4 lg:text-[10px] lg:group-hover/side:static lg:group-hover/side:w-5 lg:group-hover/side:h-5 lg:group-hover/side:text-xs ${active ? 'bg-white/25 text-white' : 'bg-red-500 text-white'}`}>
                     {item.badge > 9 ? '9+' : item.badge}
                   </span>
                 )}
@@ -397,28 +398,31 @@ const AppLayout = ({ children, flush = false }) => {
         </nav>
 
         {/* User + Logout */}
-        <div className="border-t border-gray-200 p-3 lg:px-5 lg:py-4 space-y-2">
+        <div className="border-t border-gray-200 p-3 space-y-2 lg:space-y-1">
           {currentUser && (
-            <Link to={`/profile/${currentUser.uid}`} className="flex items-center gap-2 lg:gap-3 px-3 py-2 lg:px-4 rounded-lg hover:bg-gray-100 transition-colors">
+            <Link to={`/profile/${currentUser.uid}`} title={currentUser.displayName || 'Profile'} className="flex items-center gap-2 lg:gap-4 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors">
               {currentUser.photoURL ? (
-                <img src={currentUser.photoURL} alt="" className="w-8 h-8 lg:w-10 lg:h-10 rounded-full object-cover border border-gray-200" />
+                <img src={currentUser.photoURL} alt="" className="w-8 h-8 lg:w-6 lg:h-6 flex-shrink-0 rounded-full object-cover border border-gray-200" />
               ) : (
-                <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full bg-pink-600 flex items-center justify-center text-white text-sm font-bold">
+                <div className="w-8 h-8 lg:w-6 lg:h-6 flex-shrink-0 rounded-full bg-pink-600 flex items-center justify-center text-white text-sm lg:text-[11px] font-bold">
                   {currentUser.displayName?.[0] || 'U'}
                 </div>
               )}
-              <div className="min-w-0 flex-1">
-                <p className="text-gray-900 text-sm lg:text-base font-medium truncate">{currentUser.displayName || 'User'}</p>
-                <p className="text-gray-500 text-xs lg:text-sm truncate">{currentUser.email}</p>
+              <div className="min-w-0 flex-1 lg:opacity-0 lg:group-hover/side:opacity-100 lg:group-focus-within/side:opacity-100 lg:transition-opacity lg:whitespace-nowrap">
+                <p className="text-gray-900 text-sm lg:text-[14px] font-medium truncate">{currentUser.displayName || 'User'}</p>
+                <p className="text-gray-500 text-xs truncate">{currentUser.email}</p>
               </div>
             </Link>
           )}
-          <Link to="/logout" className="block px-3 py-2 lg:px-4 rounded-lg text-sm lg:text-base font-medium text-gray-400 hover:text-red-400 hover:bg-gray-100 transition-colors">
-            Logout
+          <Link to="/logout" title="Logout" className="flex items-center gap-3 lg:gap-4 px-3 py-2 rounded-lg text-sm lg:text-[14px] font-medium text-gray-400 hover:text-red-400 hover:bg-gray-100 transition-colors">
+            <svg className="hidden lg:block w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+            <span className="lg:opacity-0 lg:group-hover/side:opacity-100 lg:group-focus-within/side:opacity-100 lg:transition-opacity lg:whitespace-nowrap">Logout</span>
           </Link>
         </div>
       </aside>
       )}
+      {/* Desktop: holds the rail's width in the layout so the page starts after it. */}
+      {!hideSidebar && <div aria-hidden="true" className="hidden lg:block w-[72px] flex-shrink-0 print:hidden" />}
 
       {/* Overlay */}
       {sidebarOpen && !hideSidebar && <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />}
