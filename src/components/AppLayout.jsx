@@ -367,7 +367,7 @@ const AppLayout = ({ children, flush = false }) => {
       {/* Main content */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top bar - sticky, responsive */}
-        <header className="print:hidden sticky top-0 z-30 h-16 sm:h-[72px] flex items-center gap-2 sm:gap-4 px-2 sm:px-4 border-b border-gray-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 lg:px-6">
+        <header className="print:hidden sticky top-0 z-30 h-16 sm:h-[72px] flex lg:grid lg:grid-cols-[1fr_minmax(0,32rem)_1fr] items-center gap-2 sm:gap-4 px-2 sm:px-4 border-b border-gray-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 lg:px-6">
           <div className="flex items-center gap-2 flex-shrink-0">
             {!hideSidebar && (
             <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-lg hover:bg-gray-100 min-h-[60px] min-w-[44px] flex items-center justify-center flex-shrink-0">
@@ -381,10 +381,12 @@ const AppLayout = ({ children, flush = false }) => {
 
           {/* Global search bar - LinkedIn-style pill with a bold magnifier on
               the left. This is the only search entry point (it was removed from
-              the sidebar and the mobile bottom bar). Responsive: capped at max-w-xl
-              on desktop (the spacer below pushes the icons flush right) and it
-              shrinks gracefully to fill the available width on phones. */}
-          <form onSubmit={handleSearchSubmit} role="search" className="w-full min-w-0 max-w-xl">
+              the sidebar and the mobile bottom bar). On desktop the header is a
+              3-column grid (1fr | up to 32rem | 1fr), so the search sits centered
+              in the top bar at a moderate width on every page, with the icons
+              anchored right. On phones it fills the space between the menu
+              button and the icons. */}
+          <form onSubmit={handleSearchSubmit} role="search" className="flex-1 w-full min-w-0 max-w-xl mx-auto lg:max-w-none">
             <div className="relative">
               <svg className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -400,14 +402,9 @@ const AppLayout = ({ children, flush = false }) => {
             </div>
           </form>
 
-          {/* Desktop-only spacer: pushes the icon group to the far right so the
-              account/notification icons anchor to the top-right corner instead of
-              floating in the middle. On mobile there's no spare width, so it's off. */}
-          <div className="hidden lg:block flex-1" />
-
           {/* Proof Wall, Messaging, Notifications, Me: the same on every page.
               On phones Messaging lives in the bottom bar instead. */}
-          <TopBarIcons unreadMessages={unreadMessages} unreadNotifications={unreadNotifications} messagesOnMobile={false} className="flex-shrink-0 pr-1 lg:pr-0" />
+          <TopBarIcons unreadMessages={unreadMessages} unreadNotifications={unreadNotifications} messagesOnMobile={false} className="flex-shrink-0 pr-1 lg:pr-0 lg:justify-self-end" />
         </header>
 
         {/* Page content */}
