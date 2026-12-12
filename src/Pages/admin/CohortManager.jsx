@@ -16,7 +16,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { sendPush } from '../../utils/pushNotifications';
 import { useNavigate, Link } from 'react-router-dom';
-import { collection, getDocs, query, orderBy, doc, writeBatch, arrayUnion, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, getDocs, query, orderBy, doc, writeBatch, arrayUnion, updateDoc, serverTimestamp, where, documentId } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useAuth } from '../../context/AuthContext';
 import { toast } from 'react-toastify';
@@ -42,6 +42,7 @@ import { approveProposal, listProposals } from '../../utils/projectProposals';
 import { declineSponsorRequest, listSponsorRequests, markSponsorPaid, markSponsorScheduled } from '../../utils/sponsorships2';
 import { checkDates, minEndDate, minStartDate, todayISO } from '../../utils/dateRules';
 import NoteDialog from '../../components/NoteDialog';
+import PeopleListModal from '../../components/admin/PeopleListModal';
 import { useFeatures } from '../../utils/features';
 import { notifyLeadWaitlist } from '../../utils/projectProposals';
 import { BADGE_TRACKS, suggestTrack, roleTrack, trackByKey } from '../../config/badgeTracks';
@@ -105,6 +106,7 @@ const CohortManager = () => {
   const [busy, setBusy] = useState(null);
   const [showNew, setShowNew] = useState(false);
   const [openCohort, setOpenCohort] = useState(null); // cohort id whose briefs are open
+  const [memberView, setMemberView] = useState(null); // { title, subtitle, groups, loading, error }
   const [editingProject, setEditingProject] = useState(null);
   const [draft, setDraft] = useState({ projectTitle: '', projectDescription: '' });
   const [editingCohort, setEditingCohort] = useState(null);
@@ -469,6 +471,59 @@ const CohortManager = () => {
     setBusy(null);
   };
 
+  // Members tile: who is on each of the cohort's projects (lead + team), with
+  // the role they joined as. Loaded only when the tile is pressed.
+  const showMembers = async (cohort, projects) => {
+    const title = `${cohort.name} members`;
+    setMemberView({ title, loading: true, groups: [] });
+    try {
+      const uids = new Set();
+      projects.forEach((p) => {
+        if (p.submitterId && p.submitterId !== 'system') uids.add(p.submitterId);
+        (p.members || []).forEach((m) => { if (m && !String(m).includes('@')) uids.add(m); });
+      });
+      const ids = [...uids];
+      const users = {};
+      for (let i = 0; i < ids.length; i += 30) {
+        // eslint-disable-next-line no-await-in-loop
+        const snap = await getDocs(query(collection(db, 'users'), where(documentId(), 'in', ids.slice(i, i + 30))));
+        snap.docs.forEach((d) => { users[d.id] = d.data(); });
+      }
+      const roles = {}; // projectId -> uid -> role
+      await Promise.all(projects.map(async (p) => {
+        try {
+          const snap = await getDocs(query(collection(db, 'project_applications'), where('projectId', '==', p.id), where('status', '==', 'approved')));
+          roles[p.id] = {};
+          snap.docs.forEach((d) => { const a = d.data(); if (a.applicantUid && a.role) roles[p.id][a.applicantUid] = a.role; });
+        } catch (_) { /* roles are a nice-to-have */ }
+      }));
+      const person = (p, id, note) => {
+        const u = users[id] || {};
+        const isEmail = String(id).includes('@');
+        return {
+          key: `${p.id}-${id}`,
+          name: isEmail ? '' : u.displayName || u.name || u.fullName || (id === p.submitterId ? p.submitterName : '') || '',
+          email: isEmail ? id : u.email || (id === p.submitterId ? p.submitterEmail : '') || '',
+          photo: u.photoURL || '',
+          note,
+        };
+      };
+      const groups = projects.map((p) => {
+        const people = [];
+        if (p.submitterId && p.submitterId !== 'system') people.push(person(p, p.submitterId, 'Project lead'));
+        [...new Set(p.members || [])].forEach((m) => {
+          if (!m || m === p.submitterId) return;
+          people.push(person(p, m, roles[p.id]?.[m] || 'Member'));
+        });
+        return { key: p.id, heading: p.projectTitle || 'Untitled project', sub: p.leadConfirmed ? '' : 'no lead yet', people };
+      });
+      const total = groups.reduce((n, g) => n + g.people.length, 0);
+      setMemberView({ title, subtitle: `${total} ${total === 1 ? 'person' : 'people'} across ${projects.length} project${projects.length === 1 ? '' : 's'}`, groups });
+    } catch (e) {
+      setMemberView({ title, groups: [], error: 'Could not load the members. Try again.' });
+    }
+  };
+
   if (permsLoading || loading) {
     return <div className="min-h-screen grid place-items-center text-gray-500">Loading…</div>;
   }
@@ -606,7 +661,11 @@ const CohortManager = () => {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-3 border-y border-gray-100 mb-3">
                 <Stat label="Projects" value={projects.length} />
                 <Stat label="With a lead" value={`${led}/${projects.length}`} />
-                <Stat label="Members" value={stats?.memberCount ?? ' - '} />
+                <Stat
+                  label="Members"
+                  value={stats?.memberCount ?? ' - '}
+                  onClick={projects.length ? () => showMembers(cohort, projects) : undefined}
+                />
                 <Stat
                   label="Completed"
                   value={stats ? `${stats.completed} (${stats.completionRate}%)` : ' - '}
@@ -920,15 +979,21 @@ const CohortManager = () => {
           );
         })}
       </div>
+      {memberView && <PeopleListModal {...memberView} onClose={() => setMemberView(null)} />}
     </div>
   );
 };
 
-const Stat = ({ label, value }) => (
+const Stat = ({ label, value, onClick }) => (onClick ? (
+  <button type="button" onClick={onClick} className="text-left group" title={`See the ${label.toLowerCase()}`}>
+    <p className="text-gray-400 text-[10px] uppercase tracking-wide font-bold">{label}</p>
+    <p className="text-pink-700 text-sm font-semibold group-hover:underline">{value} <span className="text-xs font-normal">· See who</span></p>
+  </button>
+) : (
   <div>
     <p className="text-gray-400 text-[10px] uppercase tracking-wide font-bold">{label}</p>
     <p className="text-gray-900 text-sm font-semibold">{value}</p>
   </div>
-);
+));
 
 export default CohortManager;

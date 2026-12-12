@@ -18,6 +18,7 @@ import { COURSES_BY_TRACK } from '../../utils/foundationsCoursesData';
 import { trackMeta } from '../../utils/foundationsCourses';
 import { listPublished, PUBLISHED_PREFIX } from '../../utils/learningPublished';
 import { ONLINE_WINDOW_MS, timeAgo } from '../../utils/presence';
+import PeopleListModal from './PeopleListModal';
 
 const PAGE = 50;
 const DAY = 24 * 60 * 60 * 1000;
@@ -34,6 +35,7 @@ const LearnersAdmin = ({ users = [] }) => {
   const [sort, setSort] = useState('seen');
   const [shown, setShown] = useState(PAGE);
   const [open, setOpen] = useState(null);
+  const [peek, setPeek] = useState(null); // which stat tile's people are showing
 
   useEffect(() => {
     listPublished().then(setPublished).catch(() => setPublished([]));
@@ -188,12 +190,55 @@ const LearnersAdmin = ({ users = [] }) => {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 
-  const Stat = ({ label, value }) => (
-    <div className="bg-white border border-gray-200 rounded-xl p-3">
+  const Stat = ({ label, value, onClick }) => (
+    <button type="button" onClick={onClick} disabled={!value}
+      className="text-left bg-white border border-gray-200 rounded-xl p-3 hover:border-pink-300 hover:bg-pink-50/40 disabled:hover:border-gray-200 disabled:hover:bg-white transition-colors">
       <p className="text-2xl font-bold text-gray-900">{value}</p>
-      <p className="text-xs text-gray-500">{label}</p>
-    </div>
+      <p className="text-xs text-gray-500">{label}{value ? <span className="text-pink-700 font-semibold"> · See who</span> : null}</p>
+    </button>
   );
+
+  // The people behind each stat tile, for the pop-up.
+  const peekView = useMemo(() => {
+    if (!peek) return null;
+    const person = (l, note, key = l.id) => ({ key, name: l.name, email: l.email, photo: l.photo, note });
+    const byCourse = (onlyDone) => {
+      const groups = {};
+      learners.forEach((l) => l.courses.forEach((c) => {
+        if (onlyDone && !c.done) return;
+        groups[c.key] = groups[c.key] || { key: c.key, heading: c.title, sub: trackMeta(c.track).label, people: [] };
+        groups[c.key].people.push(person(l, onlyDone ? 'Completed' : c.done ? 'Completed' : c.parts ? `Part ${Math.max(1, c.last)} of ${c.parts}` : 'Started', `${l.id}-${c.key}`));
+      }));
+      return Object.values(groups).sort((a, b) => b.people.length - a.people.length || a.heading.localeCompare(b.heading));
+    };
+    const byName = (a, b) => (a.name || a.email).localeCompare(b.name || b.email);
+    if (peek === 'learners') {
+      return {
+        title: `Learners (${totals.learners})`,
+        subtitle: 'Everyone enrolled in at least one course.',
+        groups: [{ key: 'all', people: [...learners].sort(byName).map((l) => {
+          const done = l.courses.filter((c) => c.done).length;
+          return person(l, `${l.courses.length} course${l.courses.length === 1 ? '' : 's'}${done ? `, ${done} done` : ''}`);
+        }) }],
+      };
+    }
+    if (peek === 'enrolments') {
+      return { title: `Course enrolments (${totals.enrolments})`, subtitle: 'Who is enrolled in each course.', groups: byCourse(false) };
+    }
+    if (peek === 'completed') {
+      return { title: `Courses completed (${totals.completed})`, subtitle: 'Who finished each course.', groups: byCourse(true) };
+    }
+    return {
+      title: `Here in the last 7 days (${totals.active7})`,
+      subtitle: 'Learners who visited She Model Tech this week.',
+      groups: [{ key: 'all', people: learners
+        .map((l) => ({ l, s: seenOf(l) }))
+        .filter(({ s }) => s.online || (s.ms && now - s.ms < 7 * DAY))
+        .sort((a, b) => (b.s.online - a.s.online) || b.s.ms - a.s.ms)
+        .map(({ l, s }) => person(l, s.online ? 'Active now' : timeAgo(s.ms, now))) }],
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peek, learners, totals, presence]);
 
   const seenLabel = (s) => (s.online ? 'Active now' : s.ms ? `Last seen ${timeAgo(s.ms, now)}` : 'Not seen yet');
 
@@ -202,11 +247,12 @@ const LearnersAdmin = ({ users = [] }) => {
       <p className="text-gray-500 text-sm">Everyone enrolled in a Learning course, how far they are, and when they were last here.</p>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <Stat label="Learners" value={totals.learners} />
-        <Stat label="Course enrolments" value={totals.enrolments} />
-        <Stat label="Courses completed" value={totals.completed} />
-        <Stat label="Here in the last 7 days" value={totals.active7} />
+        <Stat label="Learners" value={totals.learners} onClick={() => setPeek('learners')} />
+        <Stat label="Course enrolments" value={totals.enrolments} onClick={() => setPeek('enrolments')} />
+        <Stat label="Courses completed" value={totals.completed} onClick={() => setPeek('completed')} />
+        <Stat label="Here in the last 7 days" value={totals.active7} onClick={() => setPeek('active')} />
       </div>
+      {peekView && <PeopleListModal {...peekView} onClose={() => setPeek(null)} />}
 
       <div className="flex flex-col sm:flex-row gap-2">
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or email"
