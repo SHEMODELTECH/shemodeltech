@@ -103,11 +103,8 @@ const renderHeadline = (a, go = {}) => {
     case 'badge':
       return (
         <>
-          {name} earned the{' '}
-          {go.badges ? (
-            <button type="button" onClick={() => go.badges(a)} className={linkCls}>{a.badgeName}</button>
-          ) : <span className="font-semibold">{a.badgeName}</span>}{' '}
-          badge
+          {/* The badge name is plain text: the name already links to her profile. */}
+          {name} earned the <span className="font-semibold">{a.badgeName}</span> badge
         </>
       );
     case 'ship':
@@ -1430,7 +1427,8 @@ const ProofWall = () => {
                           action={!a.actorId && !myData?.isCompany ? 'Apply to lead' : 'View project'}
                         />
                       )}
-                      {a.type !== 'lead' && a.type !== 'update' && (a.projectId || a.actorId) && (
+                      {/* Badge posts get no strip: the name and photo at the top open the profile. */}
+                      {a.type !== 'lead' && a.type !== 'update' && a.type !== 'badge' && (a.projectId || a.actorId) && (
                         <PreviewStrip
                           title={a.type === 'badge' || !a.projectId ? (a.actorName || 'Member profile') : (a.projectTitle || 'Project')}
                           sub={a.type === 'milestone' && a.meta ? a.meta : null}
