@@ -101,7 +101,6 @@ const WallActions = ({ card, stats = {}, onStats, me, onReposted }) => {
   return (
     <div className="mt-1">
       <FeedActionRow
-        me={me}
         mine={mine}
         reactions={stats.reactions}
         onReact={react}

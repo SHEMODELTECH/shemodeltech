@@ -44,7 +44,6 @@ const UpdateActions = ({ a, me, onChange }) => {
   return (
     <div className="mt-1">
       <FeedActionRow
-        me={me}
         mine={mine}
         reactions={a.reactions}
         onReact={react}
