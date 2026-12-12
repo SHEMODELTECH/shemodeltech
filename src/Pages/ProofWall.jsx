@@ -191,34 +191,88 @@ const ViewBox = ({ statKey: k, me, ownerUid, onView, ready, children, ...rest })
 
 // A short summary of a project: what it is, and what it needs.
 const projectBriefText = (p) => String(p?.problemStatement || p?.projectDescription || p?.description || p?.summary || '').trim();
-const ProjectBrief = ({ p, showLead = false }) => {
-  if (!p) return null;
-  const text = projectBriefText(p);
+// One quiet line of project facts, for the preview strip under a post.
+const projectFacts = (p, { showLead = false } = {}) => {
+  if (!p) return '';
   const roles = roleNames(p);
-  const facts = [industryLabel(p.industryTrack), formatTimeline(p.timeline), levelLabel(p.experienceLevel)].filter(Boolean);
+  return [
+    p.isPaid ? 'Paid' : null,
+    roles.length ? `Roles: ${roles.slice(0, 3).join(', ')}${roles.length > 3 ? ` +${roles.length - 3}` : ''}` : null,
+    industryLabel(p.industryTrack),
+    formatTimeline(p.timeline),
+    showLead && p.submitterName ? `Led by ${p.submitterName}` : null,
+  ].filter(Boolean).join(' · ');
+};
+
+// Post text clamped to a few lines with a "…more" toggle, like a social feed.
+const MoreText = ({ text, lines = 3, className = '' }) => {
+  const ref = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (el && !open) setLong(el.scrollHeight > el.clientHeight + 1);
+  }, [text, open]);
+  if (!text) return null;
+  const clamp = { 3: 'line-clamp-3', 2: 'line-clamp-2' }[lines] || 'line-clamp-3';
   return (
-    <div className="mt-2">
-      {text && <p className="text-sm text-gray-600 leading-relaxed line-clamp-3">{text}</p>}
-      {(facts.length > 0 || p.isPaid) && (
-        <div className="flex flex-wrap gap-1.5 mt-2">
-          {p.isPaid && <span className="text-[11px] font-semibold px-2 py-0.5 bg-gray-900 text-white rounded-full">Paid</span>}
-          {facts.map((f) => (
-            <span key={f} className="text-[11px] font-medium px-2 py-0.5 bg-gray-100 text-gray-700 rounded-full">{f}</span>
-          ))}
-        </div>
-      )}
-      {roles.length > 0 && (
-        <p className="text-xs text-gray-600 mt-2">
-          <span className="font-semibold text-gray-900">Roles: </span>
-          {roles.slice(0, 4).join(', ')}{roles.length > 4 ? ` and ${roles.length - 4} more` : ''}
-        </p>
-      )}
-      {showLead && p.submitterName && (
-        <p className="text-xs text-gray-600 mt-1"><span className="font-semibold text-gray-900">Led by </span>{p.submitterName}</p>
+    <div className={className}>
+      <p ref={ref} className={`text-sm text-gray-900 leading-relaxed whitespace-pre-line break-words ${open ? '' : clamp}`}>{text}</p>
+      {long && !open && (
+        <button type="button" onClick={() => setOpen(true)} className="text-sm text-gray-500 hover:text-gray-900 hover:underline">
+          …more
+        </button>
       )}
     </div>
   );
 };
+
+// LinkedIn-style link preview: a full-width gray strip at the bottom of a
+// post with a bold title and a muted line. Clicking it opens the page; an
+// optional small outline button sits on the right (e.g. "Apply").
+const PreviewStrip = ({ title, sub, onClick, href, action, onAction }) => {
+  const body = (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold text-gray-900 truncate">{title}</span>
+        {sub && <span className="block text-xs text-gray-500 truncate mt-0.5">{sub}</span>}
+      </span>
+      {action && (
+        <span
+          role="button"
+          tabIndex={0}
+          onClick={(e) => { e.stopPropagation(); e.preventDefault(); (onAction || onClick)?.(); }}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); (onAction || onClick)?.(); } }}
+          className="flex-shrink-0 rounded-full border border-pink-600 text-pink-700 hover:bg-pink-50 px-3.5 py-1 text-sm font-semibold"
+        >
+          {action}
+        </span>
+      )}
+    </>
+  );
+  const cls = '-mx-4 mt-3 flex items-center gap-3 bg-gray-100 hover:bg-gray-200/70 px-4 py-2.5 text-left transition-colors w-[calc(100%+2rem)]';
+  return href ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" onClick={onClick} className={cls}>{body}</a>
+  ) : (
+    <button type="button" onClick={onClick} className={cls}>{body}</button>
+  );
+};
+
+const MENU_ITEM = 'w-full px-4 py-2 text-left text-sm font-semibold text-gray-700 hover:bg-gray-50';
+// The "⋯" menu at the top right of a post (Edit / Delete / Report).
+const PostMenu = ({ open, onToggle, children }) => (
+  <div className="relative flex-shrink-0 -mr-2 -mt-1">
+    <button type="button" onClick={onToggle} aria-label="More options" aria-expanded={open}
+      className="w-8 h-8 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 hover:text-gray-900">
+      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+    </button>
+    {open && (
+      <div className="absolute right-0 top-full mt-1 z-20 min-w-[140px] bg-white border border-gray-200 rounded-lg shadow-lg py-1 flex flex-col items-stretch">
+        {children}
+      </div>
+    )}
+  </div>
+);
 
 const ProofWall = () => {
   const { currentUser } = useAuth();
@@ -262,6 +316,7 @@ const ProofWall = () => {
 
   // Inline edit state
   const [editingId, setEditingId] = useState(null);
+  const [menuId, setMenuId] = useState(null); // which post's ⋯ menu is open
   const [editText, setEditText] = useState('');
   const [editProject, setEditProject] = useState('');
   // Emoji buttons: the composer's MentionTextarea keeps its own ref, so find its textarea.
@@ -960,48 +1015,35 @@ const ProofWall = () => {
               const facts = [m.track, m.level].filter(Boolean);
               return (
                 <ViewBox key={m.uid} statKey={k} me={me} ownerUid={m.uid} onView={() => addOne(k, 'views')} ready={statsReady.has(k)}
-                  className={`${CARD} p-4`}>
-                  <div className="flex items-start gap-3.5">
-                    {m.photoURL ? (
-                      <img src={m.photoURL} alt={m.name} loading="lazy"
-                        className="w-12 h-12 rounded-full object-cover border border-gray-200 flex-shrink-0" />
-                    ) : (
-                      <div className="w-12 h-12 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center font-bold flex-shrink-0">
-                        {(m.name || 'M').charAt(0).toUpperCase()}
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <h3 className="text-sm font-bold text-gray-900 truncate">
-                        {profile ? <button type="button" onClick={clickThen(k, m.uid, () => navigate(profile))} className="hover:text-pink-700 hover:underline">{m.name}</button> : m.name}
+                  className={`${CARD} pt-3 px-4 pb-1 overflow-hidden`}>
+                  <div className="flex items-start gap-2.5">
+                    <button type="button" onClick={profile ? clickThen(k, m.uid, () => navigate(profile)) : undefined} className="flex-shrink-0 rounded-full" aria-label={`View ${m.name}'s profile`}>
+                      {m.photoURL ? (
+                        <img src={m.photoURL} alt={m.name} loading="lazy" className="w-12 h-12 rounded-full object-cover" />
+                      ) : (
+                        <span className="w-12 h-12 rounded-full bg-pink-600 text-white flex items-center justify-center font-bold">
+                          {(m.name || 'M').charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                    </button>
+                    <div className="min-w-0 flex-1 pt-0.5">
+                      <h3 className="text-sm font-semibold text-gray-900 truncate">
+                        {profile ? <button type="button" onClick={clickThen(k, m.uid, () => navigate(profile))} className="hover:underline">{m.name}</button> : m.name}
                       </h3>
-                      {m.specialization && <p className="text-xs text-gray-600 truncate">{m.specialization}</p>}
-                      <div className="flex flex-wrap gap-1.5 mt-1.5">
-                        {m.badgeName && (
-                          <span className="text-xs font-medium px-2 py-0.5 bg-pink-50 text-pink-700 rounded-full">🏅 {m.badgeName}</span>
-                        )}
-                        {facts.map((f) => (
-                          <span key={f} className="text-xs font-medium px-2 py-0.5 bg-gray-100 text-gray-700 rounded-full">{f}</span>
-                        ))}
-                      </div>
+                      <p className="text-xs text-gray-500 truncate">{[m.specialization, ...facts].filter(Boolean).join(' · ') || 'Member'}</p>
+                      {m.badgeAt && <p className="text-xs text-gray-500">{fmtAgo(m.badgeAt)}</p>}
                     </div>
                   </div>
-                  <p className="text-xs text-gray-600 mt-2.5">
-                    {m.badgeProjectTitle ? (
-                      <>
-                        Earned on{' '}
-                        {m.badgeProjectId ? (
-                          <button type="button" onClick={clickThen(k, m.uid, () => navigate(`/projects/${m.badgeProjectId}`))} className="font-semibold text-gray-900 hover:text-pink-700 hover:underline">{m.badgeProjectTitle}</button>
-                        ) : <span className="font-semibold text-gray-900">{m.badgeProjectTitle}</span>}
-                        {m.badgeAt ? ` · ${fmtAgo(m.badgeAt)}` : ''}
-                      </>
-                    ) : 'Badge earned on a She Model Tech project'}
-                    {m.badgeCount > 1 ? ` · ${m.badgeCount} badges in total` : ''}
+                  <p className="text-sm text-gray-900 mt-2">
+                    {m.badgeName ? <>Earned the <span className="font-semibold">{m.badgeName}</span> badge</> : 'Earned a She Model Tech badge'}
+                    {m.badgeCount > 1 ? ` (${m.badgeCount} badges in total)` : ''}.
                   </p>
-                  {profile && (
-                    <button onClick={clickThen(k, m.uid, () => navigate(profile))}
-                      className="mt-3 inline-flex items-center gap-1 bg-pink-600 hover:bg-pink-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-all">
-                      View profile →
-                    </button>
+                  {m.badgeProjectTitle && (
+                    <PreviewStrip
+                      title={m.badgeProjectTitle}
+                      sub="Project"
+                      onClick={m.badgeProjectId ? clickThen(k, m.uid, () => navigate(`/projects/${m.badgeProjectId}`)) : undefined}
+                    />
                   )}
                   <WallStats stats={stats[k]} className="mt-3" />
                   {me && (
@@ -1052,20 +1094,22 @@ const ProofWall = () => {
               const go = clickThen(k, p.submitterId, () => navigate(`/projects/${p.id}`));
               return (
                 <ViewBox key={p.id} statKey={k} me={me} ownerUid={p.submitterId} onView={() => addOne(k, 'views')} ready={statsReady.has(k)}
-                  className={`${CARD} p-4`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="min-w-0 text-sm font-bold text-gray-900">
-                      <button type="button" onClick={go} className="text-left hover:text-pink-700 hover:underline">{title}</button>
-                    </h3>
-                    <span className="flex-shrink-0 text-xs font-semibold px-2.5 py-1 bg-pink-50 text-pink-700 rounded-full border border-pink-200">
-                      Accepting collaborators
+                  className={`${CARD} pt-3 px-4 pb-1 overflow-hidden`}>
+                  <div className="flex items-start gap-2.5">
+                    <span className={`w-12 h-12 ${typeStyle.lead.shape} ${typeStyle.lead.bg} flex items-center justify-center flex-shrink-0`}>
+                      <svg className={`w-5 h-5 ${typeStyle.lead.fg}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={typeStyle.lead.icon} />
+                      </svg>
                     </span>
+                    <div className="min-w-0 flex-1 pt-0.5">
+                      <h3 className="text-sm font-semibold text-gray-900">
+                        <button type="button" onClick={go} className="text-left hover:underline">{title}</button>
+                      </h3>
+                      <p className="text-xs text-gray-500">Accepting collaborators{p.submitterName ? ` · Led by ${p.submitterName}` : ''}</p>
+                    </div>
                   </div>
-                  <ProjectBrief p={p} showLead />
-                  <button onClick={go}
-                    className="mt-3 inline-flex items-center gap-1 bg-pink-600 hover:bg-pink-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-all">
-                    View &amp; apply to join →
-                  </button>
+                  <MoreText text={projectBriefText(p)} className="mt-2" />
+                  <PreviewStrip title={title} sub={projectFacts(p) || 'Open project'} onClick={go} action="Join" />
                   <WallStats stats={stats[k]} className="mt-3" />
                   {me && (
                     <WallActions
@@ -1082,91 +1126,6 @@ const ProofWall = () => {
         )
       ) : (
         <>
-          {/* All Activity extras: open projects (individuals) / top talent (companies) */}
-          {filter === 'all' && openProjects.length > 0 && (
-            <div className={`${CARD} p-4 mb-2`}>
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-pink-700 text-xs font-bold uppercase tracking-wide">
-                  Open projects
-                </p>
-                <button
-                  onClick={() => setFilter('open')}
-                  className="text-pink-600 text-xs font-semibold hover:underline"
-                >
-                  View all →
-                </button>
-              </div>
-              <div className="flex flex-col gap-2">
-                {openProjects.slice(0, 2).map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={clickThen(statKey('p', p.id), p.submitterId, () => navigate(`/projects/${p.id}`))}
-                    className="bg-white border border-gray-200 rounded-lg px-3 py-2 text-left hover:border-pink-300 transition-all"
-                  >
-                    <span className="flex items-center justify-between gap-3">
-                      <span className="text-sm font-semibold text-gray-900 truncate">
-                        {p.projectTitle || p.title || 'Untitled project'}
-                      </span>
-                      <span className="flex-shrink-0 text-[10px] font-semibold px-2 py-0.5 bg-pink-50 text-pink-700 rounded-full border border-pink-200">
-                        Accepting collaborators
-                      </span>
-                    </span>
-                    {projectBriefText(p) && <span className="block text-xs text-gray-600 mt-0.5 line-clamp-1">{projectBriefText(p)}</span>}
-                    {roleNames(p).length > 0 && <span className="block text-[11px] text-gray-500 mt-0.5 truncate">Roles: {roleNames(p).slice(0, 3).join(', ')}</span>}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          {filter === 'all' && myData?.isCompany && talent.length > 0 && (
-            <div className={`${CARD} p-4 mb-2`}>
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-pink-700 text-xs font-bold uppercase tracking-wide">
-                  Top talent
-                </p>
-                <button
-                  onClick={() => setFilter('talent')}
-                  className="text-pink-600 text-xs font-semibold hover:underline"
-                >
-                  View all →
-                </button>
-              </div>
-              <div className="flex flex-col gap-2">
-                {talent.slice(0, 2).map((m) => (
-                  <div
-                    key={m.uid}
-                    className="flex items-center gap-3 bg-white border border-gray-200 rounded-lg px-3 py-2"
-                  >
-                    {m.photoURL ? (
-                      <img
-                        src={m.photoURL}
-                        alt={m.name}
-                        className="w-8 h-8 rounded-full object-cover border border-gray-200 flex-shrink-0"
-                      />
-                    ) : (
-                      <div className="w-8 h-8 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-xs font-bold flex-shrink-0">
-                        {(m.name || 'M').charAt(0).toUpperCase()}
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-gray-900 truncate">{m.name}</p>
-                      {m.badgeName && (
-                        <p className="text-[11px] text-pink-700 truncate">🏅 {m.badgeName}{m.badgeProjectTitle ? <span className="text-gray-500"> · on {m.badgeProjectTitle}</span> : null}</p>
-                      )}
-                    </div>
-                    {m.email && (
-                      <button
-                        onClick={clickThen(statKey('t', m.uid), m.uid, () => navigate(`/profile/${m.uid}`))}
-                        className="flex-shrink-0 text-pink-600 text-xs font-semibold hover:underline"
-                      >
-                        Profile →
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
           {loading ? (
             <div className="flex justify-center py-16">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-pink-600"></div>
@@ -1274,10 +1233,37 @@ const ProofWall = () => {
                           {a.type === 'update'
                             ? 'Project update'
                             : a.type === 'lead' && a.actorId ? 'New lead' : ACTIVITY_TYPES[a.type]?.label || 'Activity'}
-                          {a.meta && a.type !== 'milestone' ? <> · {a.meta}</> : null}
+                          {a.meta && a.type !== 'milestone' && a.type !== 'lead' ? <> · {a.meta}</> : null}
                           {a.createdAt ? <> · {fmtAgo(a.createdAt)}</> : null}
                         </div>
                       </div>
+                      {/* ⋯ menu: Edit / Delete on your own update, Report on others' */}
+                      {a.type === 'update' && uid && !isEditing && (isMine || a.actorId !== uid) && (
+                        <PostMenu open={menuId === a.id} onToggle={() => setMenuId((x) => (x === a.id ? null : a.id))}>
+                          {isMine ? (
+                            <>
+                              <button type="button" onClick={() => { setMenuId(null); startEdit(a); }} className={MENU_ITEM}>Edit</button>
+                              <button type="button" onClick={() => { setMenuId(null); handleDelete(a); }} className={`${MENU_ITEM} hover:text-red-600`}>Delete</button>
+                            </>
+                          ) : (
+                            <ReportButton
+                              className={MENU_ITEM}
+                              label="Report post"
+                              onSent={() => setMenuId(null)}
+                              me={{ uid, name: myData?.displayName || currentUser?.displayName || 'A member' }}
+                              target={{
+                                area: 'proofwall',
+                                kind: 'post',
+                                path: `activity/${a.id}`,
+                                link: `/proof-wall?post=${a.id}`,
+                                excerpt: a.text || a.repostOf?.text || '',
+                                authorUid: a.actorId || null,
+                                authorName: a.actorName || '',
+                              }}
+                            />
+                          )}
+                        </PostMenu>
+                      )}
                     </div>
                     {/* Body: full card width, below the header */}
                     <div className="mt-2">
@@ -1316,22 +1302,13 @@ const ProofWall = () => {
                       ) : (
                         a.type === 'update' && (
                           <div className="mt-1.5">
-                            {a.text && (
-                              <div className="text-sm text-gray-900 leading-relaxed">{a.text}</div>
-                            )}
+                            <MoreText text={a.text} />
 
-                            {/* @mentions */}
+                            {/* @mentions: one quiet line, like tagged people */}
                             {Array.isArray(a.mentions) && a.mentions.length > 0 && (
-                              <div className="flex flex-wrap gap-1.5 mt-2">
-                                {a.mentions.map((m, i) => (
-                                  <span
-                                    key={m.uid || i}
-                                    className="text-xs font-medium px-2 py-0.5 bg-pink-50 text-pink-600 rounded-full"
-                                  >
-                                    @{m.name}
-                                  </span>
-                                ))}
-                              </div>
+                              <p className="text-xs text-gray-500 mt-1.5">
+                                With {a.mentions.map((m) => m.name).filter(Boolean).join(', ')}
+                              </p>
                             )}
 
                             {/* image - shown in full (letterboxed) at a glance; click to open full size */}
@@ -1350,14 +1327,14 @@ const ProofWall = () => {
                               <div className="mt-3 border border-gray-200 rounded-xl overflow-hidden">
                                 <div className="p-3">
                                   <p className="text-xs font-semibold text-gray-900">{a.repostOf.actorName}</p>
-                                  {a.repostOf.text && <p className="text-sm text-gray-600 mt-1 leading-relaxed">{a.repostOf.text}</p>}
+                                  {a.repostOf.text && <MoreText text={a.repostOf.text} className="mt-1" />}
                                   {a.repostOf.link && (
                                     String(a.repostOf.link).startsWith('/') ? (
-                                      <button type="button" onClick={ck(() => navigate(a.repostOf.link))} className="mt-1.5 text-xs font-semibold text-pink-700 hover:underline">
-                                        {a.repostOf.kind === 'talent' ? 'View profile →' : a.repostOf.kind === 'project' || a.repostOf.kind === 'lead' ? 'View project →' : 'Open →'}
+                                      <button type="button" onClick={ck(() => navigate(a.repostOf.link))} className="mt-1.5 text-xs font-semibold text-gray-600 hover:text-gray-900 hover:underline">
+                                        {a.repostOf.kind === 'talent' ? 'View profile' : a.repostOf.kind === 'project' || a.repostOf.kind === 'lead' ? 'View project' : 'Open'}
                                       </button>
                                     ) : (
-                                      <a href={a.repostOf.link} target="_blank" rel="noopener noreferrer" onClick={ck()} className="block mt-1.5 text-xs font-medium text-pink-600 hover:text-pink-700 break-all">{a.repostOf.link}</a>
+                                      <a href={a.repostOf.link} target="_blank" rel="noopener noreferrer" onClick={ck()} className="block mt-1.5 text-xs text-gray-500 hover:text-gray-900 hover:underline truncate">{a.repostOf.link}</a>
                                     )
                                   )}
                                 </div>
@@ -1367,62 +1344,37 @@ const ProofWall = () => {
                               </div>
                             )}
 
-                            {/* link */}
-                            {a.link && (
-                              <a
-                                href={a.link}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={ck()}
-                                className="inline-flex items-center gap-1 mt-2 text-sm font-medium text-pink-600 hover:text-pink-700 break-all"
-                              >
-                                {a.link}
-                              </a>
-                            )}
+                            {/* link: a preview strip, like a shared article */}
+                            {a.link && (() => {
+                              let host = a.link;
+                              try { host = new URL(a.link).hostname.replace(/^www\./, ''); } catch (_) { /* keep as typed */ }
+                              return <PreviewStrip href={a.link} onClick={ck()} title={host} sub={a.link} />;
+                            })()}
                           </div>
                         )
                       )}
 
-                      {/* Needs a lead: what the project is and what it needs. */}
-                      {a.type === 'lead' && lp && <ProjectBrief p={lp} showLead={!!a.actorId} />}
+                      {/* Needs a lead: what the project is about. */}
+                      {a.type === 'lead' && lp && <MoreText text={projectBriefText(lp)} />}
 
-                      {/* Learn more: the project (or the member's profile for badges). */}
-                      {a.type !== 'lead' && a.type !== 'update' && (a.projectId || (a.actorId && posterInfo[a.actorId]?.email)) && (
-                        <button
+                      {/* One preview strip links to the project (or the member, for badges). */}
+                      {a.type === 'lead' && (
+                        <PreviewStrip
+                          title={a.projectTitle || lp?.projectTitle || lp?.title || 'Project'}
+                          sub={projectFacts(lp, { showLead: !!a.actorId }) || (a.actorId ? 'Project' : 'Looking for a lead')}
+                          onClick={ck(() => navigate(a.projectId ? `/projects/${a.projectId}` : '/projects'))}
+                          action={!a.actorId && !myData?.isCompany ? 'Apply to lead' : null}
+                        />
+                      )}
+                      {a.type !== 'lead' && a.type !== 'update' && (a.projectId || a.actorId) && (
+                        <PreviewStrip
+                          title={a.type === 'badge' || !a.projectId ? (a.actorName || 'Member profile') : (a.projectTitle || 'Project')}
+                          sub={a.type === 'badge' || !a.projectId ? 'View profile' : (a.type === 'milestone' && a.meta) ? a.meta : 'View project'}
                           onClick={ck(() => ((a.type === 'badge' || !a.projectId)
                             ? navigate(`/profile/${a.actorId}`)
                             : navigate(`/projects/${a.projectId}`)))}
-                          className="inline-flex items-center gap-1 mt-2 text-pink-700 hover:text-pink-800 text-xs font-semibold"
-                        >
-                          {a.type === 'badge' || !a.projectId ? 'View profile →' : 'View project →'}
-                        </button>
+                        />
                       )}
-                      {a.type === 'lead' && myData?.isCompany && (
-                        <button
-                          onClick={ck(() => navigate(a.projectId ? `/projects/${a.projectId}` : '/proof-wall'))}
-                          className="inline-flex items-center gap-1 mt-2 text-pink-700 hover:text-pink-800 text-xs font-semibold"
-                        >
-                          View project →
-                        </button>
-                      )}
-                      {a.type === 'lead' && a.actorId && !myData?.isCompany && (
-                        <button
-                          onClick={ck(() => navigate(a.projectId ? `/projects/${a.projectId}` : '/projects'))}
-                          className="inline-flex items-center gap-1 mt-2 text-pink-700 hover:text-pink-800 text-xs font-semibold"
-                        >
-                          View project →
-                        </button>
-                      )}
-                      {/* Needs-a-lead items are clickable: go to the project to apply. */}
-                      {a.type === 'lead' && !a.actorId && !myData?.isCompany && (
-                        <button
-                          onClick={ck(() => navigate(a.projectId ? `/projects/${a.projectId}` : '/projects'))}
-                          className="inline-flex items-center gap-1 mt-2 bg-pink-500 hover:bg-pink-600 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-all"
-                        >
-                          View &amp; apply to lead →
-                        </button>
-                      )}
-
 
                       {!isEditing && <WallStats stats={stats[k]} className="mt-2" />}
 
@@ -1450,28 +1402,7 @@ const ProofWall = () => {
 
                       {/* Updates only: React, Comment, Repost, Send (plus Edit/Delete on your own). */}
                       {!isEditing && a.type === 'update' && (
-                        <div className="mt-2.5">
-                          {isMine ? (
-                            <div className="flex items-center gap-3 mb-1">
-                              <button onClick={() => startEdit(a)} className="text-xs font-semibold text-gray-500 hover:text-gray-800">Edit</button>
-                              <button onClick={() => handleDelete(a)} className="text-xs font-semibold text-gray-500 hover:text-red-600">Delete</button>
-                            </div>
-                          ) : uid && (
-                            <div className="flex items-center justify-end gap-3 mb-1">
-                              <ReportButton
-                                me={{ uid, name: myData?.displayName || currentUser?.displayName || 'A member' }}
-                                target={{
-                                  area: 'proofwall',
-                                  kind: 'post',
-                                  path: `activity/${a.id}`,
-                                  link: `/proof-wall?post=${a.id}`,
-                                  excerpt: a.text || a.repostOf?.text || '',
-                                  authorUid: a.actorId || null,
-                                  authorName: a.actorName || '',
-                                }}
-                              />
-                            </div>
-                          )}
+                        <div className="mt-2">
                           {uid && (
                             <UpdateActions
                               a={a}
@@ -1525,6 +1456,64 @@ const ProofWall = () => {
 
     {/* Side panel (wide screens) */}
     <aside className="hidden xl:block sticky top-24 space-y-2">
+      {/* Open projects (members) / Top talent (companies): a plain list, like LinkedIn News */}
+      {!myData?.isCompany && openProjects.length > 0 && (
+        <div className={`${CARD} pt-3 pb-2`}>
+          <p className="px-4 font-bold text-gray-900">Open projects</p>
+          <ul className="mt-1">
+            {openProjects.slice(0, 4).map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  onClick={clickThen(statKey('p', p.id), p.submitterId, () => navigate(`/projects/${p.id}`))}
+                  className="w-full text-left px-4 py-1.5 hover:bg-gray-50 group"
+                >
+                  <span className="block text-sm font-semibold text-gray-900 leading-snug line-clamp-2 group-hover:underline">
+                    {p.projectTitle || p.title || 'Untitled project'}
+                  </span>
+                  <span className="block text-xs text-gray-500 truncate mt-0.5">
+                    {roleNames(p).length ? `Needs ${roleNames(p).slice(0, 2).join(', ')}` : 'Accepting collaborators'}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" onClick={() => setFilter('open')} className="mx-4 mt-1 text-sm font-semibold text-gray-600 hover:text-gray-900 hover:underline">
+            Show all
+          </button>
+        </div>
+      )}
+      {myData?.isCompany && talent.length > 0 && (
+        <div className={`${CARD} pt-3 pb-2`}>
+          <p className="px-4 font-bold text-gray-900">Top talent</p>
+          <ul className="mt-1">
+            {talent.slice(0, 4).map((m) => (
+              <li key={m.uid}>
+                <button
+                  type="button"
+                  onClick={clickThen(statKey('t', m.uid), m.uid, () => navigate(`/profile/${m.uid}`))}
+                  className="w-full flex items-center gap-2.5 text-left px-4 py-1.5 hover:bg-gray-50 group"
+                >
+                  {m.photoURL ? (
+                    <img src={m.photoURL} alt="" className="w-8 h-8 rounded-full object-cover flex-shrink-0" />
+                  ) : (
+                    <span className="w-8 h-8 rounded-full bg-pink-600 text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
+                      {(m.name || 'M').charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-gray-900 truncate group-hover:underline">{m.name}</span>
+                    {m.badgeName && <span className="block text-xs text-gray-500 truncate">{m.badgeName}</span>}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" onClick={() => setFilter('talent')} className="mx-4 mt-1 text-sm font-semibold text-gray-600 hover:text-gray-900 hover:underline">
+            Show all
+          </button>
+        </div>
+      )}
       <div className={`${CARD} p-4`}>
         <p className="font-bold text-gray-900">About the Proof Wall</p>
         <p className="text-sm text-gray-600 mt-2 leading-relaxed">
@@ -1535,9 +1524,9 @@ const ProofWall = () => {
       <div className={`${CARD} p-4`}>
         <p className="font-bold text-gray-900 mb-3">Keep building</p>
         <div className="space-y-2">
-          <a href="/projects" className="block text-sm font-semibold text-pink-700 hover:underline">Find a project to join</a>
-          <a href="/learning" className="block text-sm font-semibold text-pink-700 hover:underline">Take a free course</a>
-          <a href="/talent-board" className="block text-sm font-semibold text-pink-700 hover:underline">See the Talent Board</a>
+          <a href="/projects" className="block text-sm font-semibold text-gray-700 hover:text-gray-900 hover:underline">Find a project to join</a>
+          <a href="/learning" className="block text-sm font-semibold text-gray-700 hover:text-gray-900 hover:underline">Take a free course</a>
+          <a href="/talent-board" className="block text-sm font-semibold text-gray-700 hover:text-gray-900 hover:underline">See the Talent Board</a>
         </div>
       </div>
       <FeaturedMentor />
