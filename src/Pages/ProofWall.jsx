@@ -1098,7 +1098,7 @@ const ProofWall = () => {
                   {m.badgeProjectTitle && (
                     <PreviewStrip
                       title={m.badgeProjectTitle}
-                      sub="Project"
+                      action={m.badgeProjectId ? 'View project' : null}
                       onClick={m.badgeProjectId ? clickThen(k, m.uid, () => navigate(`/projects/${m.badgeProjectId}`)) : undefined}
                     />
                   )}
@@ -1405,7 +1405,7 @@ const ProofWall = () => {
                             {a.link && (() => {
                               let host = a.link;
                               try { host = new URL(a.link).hostname.replace(/^www\./, ''); } catch (_) { /* keep as typed */ }
-                              return <PreviewStrip href={a.link} onClick={ck()} title={host} sub={a.link} />;
+                              return <PreviewStrip href={a.link} onClick={ck()} title={host} sub={a.link} action="Visit" />;
                             })()}
                           </div>
                         )
@@ -1418,15 +1418,16 @@ const ProofWall = () => {
                       {a.type === 'lead' && (
                         <PreviewStrip
                           title={a.projectTitle || lp?.projectTitle || lp?.title || 'Project'}
-                          sub={projectFacts(lp, { showLead: !!a.actorId }) || (a.actorId ? 'Project' : 'Looking for a lead')}
+                          sub={projectFacts(lp, { showLead: !!a.actorId }) || null}
                           onClick={ck(() => navigate(a.projectId ? `/projects/${a.projectId}` : '/projects'))}
-                          action={!a.actorId && !myData?.isCompany ? 'Apply to lead' : null}
+                          action={!a.actorId && !myData?.isCompany ? 'Apply to lead' : 'View project'}
                         />
                       )}
                       {a.type !== 'lead' && a.type !== 'update' && (a.projectId || a.actorId) && (
                         <PreviewStrip
                           title={a.type === 'badge' || !a.projectId ? (a.actorName || 'Member profile') : (a.projectTitle || 'Project')}
-                          sub={a.type === 'badge' || !a.projectId ? 'View profile' : (a.type === 'milestone' && a.meta) ? a.meta : 'View project'}
+                          sub={a.type === 'milestone' && a.meta ? a.meta : null}
+                          action={a.type === 'badge' || !a.projectId ? 'View profile' : 'View project'}
                           onClick={ck(() => ((a.type === 'badge' || !a.projectId)
                             ? navigate(`/profile/${a.actorId}`)
                             : navigate(`/projects/${a.projectId}`)))}

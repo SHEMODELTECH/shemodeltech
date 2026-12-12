@@ -7,31 +7,19 @@
 //   useWallView()  counts a view once the card is at least half on screen.
 import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
-import { compact, notifyWallReaction, recordView, repostCard, setWallReaction } from '../utils/wallStats';
+import { notifyWallReaction, recordView, repostCard, setWallReaction } from '../utils/wallStats';
 import ReactionsModal from './ReactionsModal';
 import { usePhotos } from '../hooks/usePhotos';
 import { writeErrorMessage } from '../utils/emailVerification';
 import FeedActionRow from './FeedActionRow';
 
-const Pointer = () => (
-  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
-  </svg>
-);
 
 // "👁 120 views · 34 clicks"
 // Shown under a card: how many members opened what it links to. View counts
 // aren't shown (a small number can feel discouraging), and nothing shows
 // until someone has clicked.
-export const WallStats = ({ stats = {}, className = '' }) => (
-  stats.clicks > 0 ? (
-    <div className={`flex items-center gap-3 text-[11px] text-gray-500 ${className}`}>
-      <span className="inline-flex items-center gap-1" title="Members who opened what it links to">
-        <Pointer />{compact(stats.clicks)} click{stats.clicks === 1 ? '' : 's'}
-      </span>
-    </div>
-  ) : null
-);
+// The action row's counts are enough, so this line is no longer shown anywhere.
+export const WallStats = () => null;
 
 // Count a view when the card is at least half visible (once per member per day).
 // `ready`: the card's numbers have loaded, so the new view adds to them.
