@@ -310,7 +310,7 @@ const AppLayout = ({ children, flush = false }) => {
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 py-6 px-3 lg:px-5 space-y-3 lg:space-y-4 overflow-y-auto">
+        <nav className="flex-1 py-6 px-3 lg:px-5 space-y-3 lg:space-y-1.5 overflow-y-auto">
           {navItems.filter((item) => {
             if (item.hidden) return false;
             if (isStaffUser) return true;
@@ -328,13 +328,13 @@ const AppLayout = ({ children, flush = false }) => {
                 <div key={item.label}>
                   <button
                     onClick={() => toggle(o => !o)}
-                    className={`group w-full flex items-center gap-3 lg:gap-4 px-3 py-3 lg:px-4 xl:py-3.5 rounded-xl text-sm lg:text-base xl:text-lg font-medium transition-all ${
+                    className={`group w-full flex items-center gap-3 px-3 py-3 lg:px-4 lg:py-2.5 rounded-xl text-sm lg:text-base font-medium transition-all ${
                       anyChildActive ? 'text-pink-700 bg-pink-50' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                     }`}
                   >
-                    <svg className="w-5 h-5 lg:w-6 lg:h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={item.icon} /></svg>
+                    <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={item.icon} /></svg>
                     <span className="flex-1 text-left">{item.label}</span>
-                    <svg className={`w-4 h-4 lg:w-5 lg:h-5 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                    <svg className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
                   </button>
                   <div className={`overflow-hidden transition-all duration-200 ${isOpen ? 'max-h-[200rem] mt-2' : 'max-h-0'}`}>
                     <div className="ml-5 lg:ml-7 pl-3 lg:pl-4 border-l-2 border-gray-100 space-y-2 py-1">
@@ -360,7 +360,7 @@ const AppLayout = ({ children, flush = false }) => {
                         <Link
                           key={child.path}
                           to={child.path}
-                          className={`block px-3 py-2 lg:py-2.5 rounded-lg text-sm lg:text-[0.95rem] xl:text-base transition-all ${
+                          className={`block px-3 py-2 lg:py-2.5 rounded-lg text-sm lg:text-[0.95rem] transition-all ${
                             isActive(child.path) ? 'bg-pink-600 text-white font-semibold shadow-sm' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100 font-medium'
                           }`}
                         >
@@ -378,12 +378,12 @@ const AppLayout = ({ children, flush = false }) => {
               <Link
                 key={item.path}
                 to={item.path}
-                className={`group flex items-center gap-3 lg:gap-4 px-3 py-3 lg:px-4 xl:py-3.5 rounded-xl text-sm lg:text-base xl:text-lg font-medium transition-all ${
+                className={`group flex items-center gap-3 px-3 py-3 lg:px-4 lg:py-2.5 rounded-xl text-sm lg:text-base font-medium transition-all ${
                   active ? 'bg-pink-600 text-white shadow-sm' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                 }`}
               >
                 {item.icon && (
-                  <svg className="w-5 h-5 lg:w-6 lg:h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={item.icon} /></svg>
+                  <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={item.icon} /></svg>
                 )}
                 <span className="flex-1">{item.label}</span>
                 {item.badge > 0 && (
