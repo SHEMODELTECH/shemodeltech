@@ -299,11 +299,14 @@ const ProofWall = () => {
   // straight to the image picker or the link field.
   const imageInputRef = useRef(null);
   const linkInputRef = useRef(null);
+  const [showLinkField, setShowLinkField] = useState(false);
   const openCompose = (focus) => {
     setShowCompose(true);
+    if (focus === 'link') setShowLinkField(true);
     setTimeout(() => {
       if (focus === 'photo') imageInputRef.current?.click();
-      if (focus === 'link') linkInputRef.current?.focus();
+      else if (focus === 'link') linkInputRef.current?.focus();
+      else composeTextareaRef.current?.focus();
     }, 50);
   };
   const [updateText, setUpdateText] = useState('');
@@ -714,6 +717,7 @@ const ProofWall = () => {
       setUpdateImage(null);
       setUpdateMentions([]);
       setShowCompose(false);
+      setShowLinkField(false);
       // Land on All Activity so the author sees her post in the feed, instead
       // of staying on a tab (e.g. Top Talent) where it will never appear.
       if (filter !== 'all') setFilter('all');
@@ -892,129 +896,132 @@ const ProofWall = () => {
         </div>
       )}
 
-      {/* Composer (work-focused, not personal) */}
+      {/* Composer: one box, like a social "create post" window. Your name on
+          top, a light title line, a big borderless text area, image and link
+          previews inside the box, and a toolbar of icons at the bottom. */}
       {showCompose && (
-        <div className={`${CARD} p-4 mb-2 space-y-3`}>
-          <div className="flex items-center gap-3">
-            {myData?.photoURL || currentUser?.photoURL ? (
-              <img src={myData?.photoURL || currentUser?.photoURL} alt="" className="w-10 h-10 rounded-full object-cover" />
-            ) : (
-              <span className="w-10 h-10 rounded-full bg-pink-600 text-white font-bold flex items-center justify-center" aria-hidden="true">
-                {(myData?.displayName || currentUser?.email || '?')[0].toUpperCase()}
-              </span>
-            )}
-            <div>
-              <p className="text-sm font-semibold text-gray-900">{myData?.displayName || currentUser?.displayName || 'You'}</p>
+        <div className={`${CARD} mb-2`}>
+          <div className="flex items-center gap-3 px-4 pt-4">
+            {avatar('w-12 h-12')}
+            <div className="min-w-0 flex-1">
+              <p className="text-base font-semibold text-gray-900 truncate">{myData?.displayName || currentUser?.displayName || 'You'}</p>
               <p className="text-xs text-gray-500">Posting to the Proof Wall</p>
             </div>
-          </div>
-          <input
-            value={updateProject}
-            onChange={(e) => setUpdateProject(e.target.value)}
-            placeholder={
-              myData?.isCompany ? 'What is this update about?' : 'Which project is this about?'
-            }
-            className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-pink-500 focus:outline-none"
-          />
-          <div ref={composeWrapRef}>
-          <MentionTextarea
-            plainNames
-            value={updateText}
-            onChange={setUpdateText}
-            onMentionSelect={(user) => {
-              const uid = user.uid || user.id;
-              const name = ((user.firstName && user.lastName) ? `${user.firstName} ${user.lastName}` : (user.displayName || user.name || user.email)).trim();
-              setUpdateMentions((prev) =>
-                prev.some((m) => m.uid === uid) ? prev : [...prev, { uid, name }]
-              );
-            }}
-            placeholder={
-              myData?.isCompany
-                ? 'Share a company update. Type @ to mention someone.'
-                : 'Share a real update on the work. Type @ to mention a team member.'
-            }
-            rows={3}
-            className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-pink-500 focus:outline-none resize-none"
-          />
-          </div>
-          <EmojiPicker targetRef={composeTextareaRef} value={updateText} onChange={setUpdateText} up={false} />
-
-          {updateMentions.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {updateMentions.map((m) => (
-                <span
-                  key={m.uid}
-                  className="text-xs font-medium px-2 py-0.5 bg-pink-100 text-pink-700 rounded-full flex items-center gap-1"
-                >
-                  @{m.name}
-                  <button
-                    onClick={() => setUpdateMentions((prev) => prev.filter((x) => x.uid !== m.uid))}
-                    className="text-pink-400 hover:text-pink-700"
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-
-          <input
-            ref={linkInputRef}
-            value={updateLink}
-            onChange={(e) => setUpdateLink(e.target.value)}
-            placeholder={
-              myData?.isCompany
-                ? 'Add a link (optional)'
-                : 'Link your final result - live site, demo, or published work (optional)'
-            }
-            className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-pink-500 focus:outline-none"
-          />
-
-          {updateImage ? (
-            <div className="relative inline-block">
-              <img
-                src={updateImage.preview}
-                alt="preview"
-                className="max-h-40 rounded-lg border border-gray-200"
-              />
-              <button
-                onClick={() => setUpdateImage(null)}
-                className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-6 h-6 text-sm"
-              >
-                ×
-              </button>
-            </div>
-          ) : (
-            <label className="inline-flex items-center gap-2 text-sm text-pink-600 font-medium cursor-pointer">
-              <input
-                ref={imageInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleUpdateImageSelect}
-                className="hidden"
-              />
-              + Add an image
-            </label>
-          )}
-
-          <div className="flex justify-end gap-2">
             <button
-              onClick={() => {
-                setShowCompose(false);
-                setUpdateImage(null);
-                setUpdateMentions([]);
-                setUpdateLink('');
-              }}
-              className="text-gray-500 text-sm font-semibold px-3 py-1.5"
+              type="button"
+              onClick={() => { setShowCompose(false); setUpdateImage(null); setUpdateMentions([]); setUpdateLink(''); setShowLinkField(false); }}
+              aria-label="Close"
+              className="w-9 h-9 -mr-2 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 hover:text-gray-900"
             >
-              Cancel
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+          </div>
+
+          <div className="px-4 pt-3">
+            {/* Title: a quiet first line inside the same box */}
+            <input
+              value={updateProject}
+              onChange={(e) => setUpdateProject(e.target.value)}
+              placeholder={myData?.isCompany ? 'What is this update about?' : 'Which project is this about?'}
+              aria-label={myData?.isCompany ? 'What is this update about?' : 'Which project is this about?'}
+              className="w-full border-0 p-0 text-base font-semibold text-gray-900 placeholder-gray-400 focus:ring-0 focus:outline-none"
+            />
+            <div ref={composeWrapRef} className="mt-2">
+              <MentionTextarea
+                plainNames
+                value={updateText}
+                onChange={setUpdateText}
+                onMentionSelect={(user) => {
+                  const uid = user.uid || user.id;
+                  const name = ((user.firstName && user.lastName) ? `${user.firstName} ${user.lastName}` : (user.displayName || user.name || user.email)).trim();
+                  setUpdateMentions((prev) =>
+                    prev.some((m) => m.uid === uid) ? prev : [...prev, { uid, name }]
+                  );
+                }}
+                placeholder={
+                  myData?.isCompany
+                    ? 'Share your thoughts… Type @ to mention someone.'
+                    : 'Share your progress… Type @ to mention a team member.'
+                }
+                rows={5}
+                className="w-full border-0 p-0 text-base text-gray-900 placeholder-gray-500 leading-relaxed focus:ring-0 focus:outline-none resize-none min-h-[120px]"
+              />
+            </div>
+
+            {updateMentions.length > 0 && (
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-600 mt-1">
+                <span>With</span>
+                {updateMentions.map((m) => (
+                  <span key={m.uid} className="inline-flex items-center gap-1 font-semibold text-gray-900">
+                    {m.name}
+                    <button
+                      type="button"
+                      onClick={() => setUpdateMentions((prev) => prev.filter((x) => x.uid !== m.uid))}
+                      aria-label={`Remove ${m.name}`}
+                      className="text-gray-400 hover:text-gray-700"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </p>
+            )}
+
+            {/* Link: shown inside the box once the link icon is pressed */}
+            {(showLinkField || updateLink) && (
+              <div className="mt-3 flex items-center gap-2 rounded-lg bg-gray-100 px-3 py-2">
+                <svg className="w-4 h-4 text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
+                <input
+                  ref={linkInputRef}
+                  value={updateLink}
+                  onChange={(e) => setUpdateLink(e.target.value)}
+                  placeholder={myData?.isCompany ? 'Paste a link' : 'Paste a link to your live site, demo or published work'}
+                  aria-label="Link"
+                  className="flex-1 min-w-0 bg-transparent border-0 p-0 text-sm text-gray-900 placeholder-gray-500 focus:ring-0 focus:outline-none"
+                />
+                <button type="button" onClick={() => { setUpdateLink(''); setShowLinkField(false); }} aria-label="Remove link" className="text-gray-400 hover:text-gray-700 text-lg leading-none">×</button>
+              </div>
+            )}
+
+            {/* Image preview inside the box */}
+            {updateImage && (
+              <div className="relative mt-3 rounded-lg overflow-hidden bg-gray-100">
+                <img src={updateImage.preview} alt="Attached to your post" className="block w-full max-h-80 object-contain" />
+                <button
+                  type="button"
+                  onClick={() => setUpdateImage(null)}
+                  aria-label="Remove image"
+                  className="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/60 hover:bg-black/75 text-white flex items-center justify-center"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Toolbar: emoji, image, link, then Post on the right */}
+          <div className="flex items-center gap-1 px-3 py-3 mt-3 border-t border-gray-100">
+            <EmojiPicker targetRef={composeTextareaRef} value={updateText} onChange={setUpdateText} up />
+            <label className="w-9 h-9 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer" title="Add an image" aria-label="Add an image">
+              <input ref={imageInputRef} type="file" accept="image/*" onChange={handleUpdateImageSelect} className="hidden" />
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+            </label>
+            <button
+              type="button"
+              onClick={() => { setShowLinkField(true); setTimeout(() => linkInputRef.current?.focus(), 30); }}
+              title="Add a link"
+              aria-label="Add a link"
+              className={`w-9 h-9 rounded-full flex items-center justify-center hover:bg-gray-100 ${showLinkField || updateLink ? 'text-pink-700' : 'text-gray-600 hover:text-gray-900'}`}
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
             </button>
             <button
+              type="button"
               onClick={handlePostUpdate}
-              disabled={posting || uploadingImg}
-              className="bg-pink-600 hover:bg-pink-700 text-white text-sm font-semibold px-4 py-1.5 rounded-lg disabled:opacity-50"
+              disabled={posting || uploadingImg || !updateText.trim()}
+              className="ml-auto bg-pink-600 hover:bg-pink-700 text-white text-sm font-semibold px-5 py-1.5 rounded-full disabled:bg-gray-200 disabled:text-gray-500"
             >
-              {uploadingImg ? 'Uploading…' : posting ? 'Sharing…' : 'Share update'}
+              {uploadingImg ? 'Uploading…' : posting ? 'Posting…' : 'Post'}
             </button>
           </div>
         </div>
