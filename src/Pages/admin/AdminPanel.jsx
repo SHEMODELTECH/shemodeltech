@@ -53,6 +53,7 @@ import TeamApplicationsAdmin from '../../components/admin/TeamApplicationsAdmin'
 import FoundersAdmin from '../../components/admin/FoundersAdmin';
 import ConferenceAdmin from '../../components/admin/ConferenceAdmin';
 import { UserFilters, UsersCsvButton, matchesUserFilters } from '../../components/admin/UsersExport';
+import EmptyState from '../../components/EmptyState';
 
 const fmtDate = (ts) => {
   try {
@@ -1459,7 +1460,7 @@ const AdminPanel = ({ only = null, bare = false }) => {
             {isAdmin && <UsersCsvButton users={filteredUsers} />}
           </div>
           {filteredUsers.length === 0 && (
-            <p className="text-sm text-gray-500 mb-3">{userView === 'unverified' ? 'No companies are waiting for verification.' : 'No one matches these filters.'}</p>
+            <EmptyState compact className="mb-3" title={userView === 'unverified' ? 'No companies are waiting for verification' : 'No one matches these filters'} />
           )}
           <div className="space-y-2">
             {filteredUsers.slice(0, userLimit).map((u) => (
@@ -1596,7 +1597,6 @@ const AdminPanel = ({ only = null, bare = false }) => {
                 Show more ({filteredUsers.length - userLimit} more)
               </button>
             )}
-            {filteredUsers.length === 0 && <p className="text-gray-400 text-sm">No users match.</p>}
           </div>
         </div>
       )}
@@ -1768,7 +1768,7 @@ const AdminPanel = ({ only = null, bare = false }) => {
                   <input value={courseQuery} onChange={(e) => setCourseQuery(e.target.value)} placeholder="Search by course or mentor"
                     className="w-full mb-3 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm focus:border-pink-500 focus:outline-none" />
                   {rows.length === 0 ? (
-                    <p className="text-gray-400 text-sm">No courses match.</p>
+                    <EmptyState compact title="No courses match" subtitle="Try a different course or mentor name." />
                   ) : (
                     <div className="space-y-2">
                       {rows.map((c) => (
@@ -1841,7 +1841,7 @@ const AdminPanel = ({ only = null, bare = false }) => {
           <div>
             <h3 className="text-gray-900 font-bold mb-2">Current mentors</h3>
             {users.filter((u) => u.isTeacher).length === 0 ? (
-              <p className="text-gray-400 text-sm">No mentors yet. Approve an application, or use "Make mentor" in Users.</p>
+              <EmptyState compact title="No mentors yet" subtitle={'Approve an application, or use "Make mentor" in Users.'} />
             ) : (
               <div className="space-y-2">
                 {users

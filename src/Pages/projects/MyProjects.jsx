@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { toast } from 'react-toastify';
+import EmptyState from '../../components/EmptyState';
 
 const formatTimeline = (t) =>
   ({
@@ -226,17 +227,10 @@ const MyProjects = () => {
           {/* Applied Tab */}
           {tab === 'applied' &&
             (filteredApplications.length === 0 ? (
-              <div className="text-center py-16">
-                <p className="text-gray-900 text-xl font-bold mb-2">
-                  {applications.length === 0
-                    ? 'No Applications Yet'
-                    : `No ${projectFilter} projects found`}
-                </p>
-                <p className="text-gray-400 text-sm mb-6">
-                  {applications.length === 0
-                    ? "You haven't applied to any projects yet"
-                    : `No ${projectFilter} applications match`}
-                </p>
+              <EmptyState
+                title={applications.length === 0 ? 'No applications yet' : `No ${projectFilter} projects found`}
+                subtitle={applications.length === 0 ? "You haven't applied to any projects yet." : `No ${projectFilter} applications match.`}
+              >
                 {applications.length === 0 && (
                   <Link
                     to="/projects"
@@ -245,7 +239,7 @@ const MyProjects = () => {
                     Browse Projects
                   </Link>
                 )}
-              </div>
+              </EmptyState>
             ) : (
               <div className="grid gap-4 lg:grid-cols-2">
                 {(sortBy === 'oldest'
@@ -309,17 +303,10 @@ const MyProjects = () => {
           {/* Posted Tab */}
           {tab === 'posted' &&
             (filteredPosted.length === 0 ? (
-              <div className="text-center py-16">
-                <p className="text-gray-900 text-xl font-bold mb-2">
-                  {postedProjects.length === 0
-                    ? 'No Posted Projects'
-                    : `No ${projectFilter} projects found`}
-                </p>
-                <p className="text-gray-400 text-sm mb-6">
-                  {postedProjects.length === 0
-                    ? 'You aren’t leading a project yet'
-                    : `No ${projectFilter} projects match`}
-                </p>
+              <EmptyState
+                title={postedProjects.length === 0 ? 'No posted projects' : `No ${projectFilter} projects found`}
+                subtitle={postedProjects.length === 0 ? 'You aren’t leading a project yet.' : `No ${projectFilter} projects match.`}
+              >
                 {postedProjects.length === 0 && (
                   <Link
                     to="/projects"
@@ -328,7 +315,7 @@ const MyProjects = () => {
                     Apply to lead a project
                   </Link>
                 )}
-              </div>
+              </EmptyState>
             ) : (
               <div className="grid gap-4 lg:grid-cols-2">
                 {(sortBy === 'oldest' ? [...filteredPosted].reverse() : filteredPosted).map(
@@ -374,16 +361,14 @@ const MyProjects = () => {
           {/* Badges Tab */}
           {tab === 'badges' &&
             (badges.length === 0 ? (
-              <div className="text-center py-16">
-                <p className="text-gray-900 text-xl font-bold mb-2">No Badges Earned Yet</p>
-                <p className="text-gray-400 text-sm mb-6">Complete projects to earn tech badges</p>
+              <EmptyState title="No badges earned yet" subtitle="Complete projects to earn tech badges.">
                 <Link
                   to="/projects"
                   className="px-6 py-3 bg-gradient-to-r from-pink-500 to-pink-600 text-white font-bold rounded-xl text-sm transition-all hover:from-pink-500 hover:to-pink-600"
                 >
                   Browse Projects
                 </Link>
-              </div>
+              </EmptyState>
             ) : (
               <div className="grid gap-4 lg:grid-cols-2">
                 {badges.map((badge) => (

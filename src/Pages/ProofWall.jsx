@@ -29,6 +29,7 @@ import WallActions, { useWallView } from '../components/WallActions';
 import { loadStats, recordClick, statKey } from '../utils/wallStats';
 import { isConfirmEmailError, writeErrorMessage } from '../utils/emailVerification';
 import { formatTimeline, industryLabel, levelLabel, roleNames, skillTrackLabel } from '../utils/projectLabels';
+import EmptyState from '../components/EmptyState';
 
 const fmtAgo = (ts) => {
   try {
@@ -1049,25 +1050,15 @@ const ProofWall = () => {
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-pink-600"></div>
           </div>
         ) : talent.length === 0 ? (
-          <div className="text-center py-16">
-            <div className="w-14 h-14 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
-              <svg
-                className="w-7 h-7 text-gray-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4z"
-                />
+          <EmptyState
+            title="No talent to show yet"
+            subtitle="Members who earn badges will appear here."
+            icon={
+              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4z" />
               </svg>
-            </div>
-            <p className="text-gray-900 font-semibold">No talent to show yet</p>
-            <p className="text-gray-500 text-sm mt-1">Members who earn badges will appear here.</p>
-          </div>
+            }
+          />
         ) : (
           <div className="flex flex-col gap-2">
             {talent.map((m) => {
@@ -1125,27 +1116,15 @@ const ProofWall = () => {
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-pink-600"></div>
           </div>
         ) : openProjects.length === 0 ? (
-          <div className="text-center py-16">
-            <div className="w-14 h-14 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
-              <svg
-                className="w-7 h-7 text-gray-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
+          <EmptyState
+            title="No open projects right now"
+            subtitle="When a project has a lead and is accepting collaborators, it shows up here to apply."
+            icon={
+              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-            </div>
-            <p className="text-gray-900 font-semibold">No open projects right now</p>
-            <p className="text-gray-500 text-sm mt-1">
-              When a project has a lead and is accepting collaborators, it shows up here to apply.
-            </p>
-          </div>
+            }
+          />
         ) : (
           <div className="flex flex-col gap-2">
             {openProjects.map((p) => {
@@ -1190,33 +1169,21 @@ const ProofWall = () => {
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-pink-600"></div>
             </div>
           ) : visibleItems.length === 0 ? (
-            <div className="text-center py-16">
-              <div className="w-14 h-14 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                <svg
-                  className="w-7 h-7 text-gray-400"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
+            <EmptyState
+              title="Nothing here yet"
+              subtitle={filter === 'ship'
+                ? 'Finished projects show up here.'
+                : filter === 'badge'
+                  ? 'Badges show up here as members earn them.'
+                  : filter === 'lead'
+                    ? 'Projects looking for a lead show up here.'
+                    : 'New badges, finished projects, and updates show up here.'}
+              icon={
+                <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-              </div>
-              <p className="text-gray-900 font-semibold">Nothing here yet</p>
-              <p className="text-gray-500 text-sm mt-1">
-                {filter === 'ship'
-                  ? 'Finished projects show up here.'
-                  : filter === 'badge'
-                    ? 'Badges show up here as members earn them.'
-                    : filter === 'lead'
-                      ? 'Projects looking for a lead show up here.'
-                      : 'New badges, finished projects, and updates show up here.'}
-              </p>
-            </div>
+              }
+            />
           ) : (
             <div className="flex flex-col gap-2">
               {visibleItems.map((a, idx) => {

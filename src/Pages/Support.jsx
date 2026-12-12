@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { BRAND } from '../config/brand';
 import { PrioritySupport } from '../components/PriorityBanners';
+import EmptyState from '../components/EmptyState';
 
 const GOOGLE_FORM_ACTION =
   'https://docs.google.com/forms/d/e/1FAIpQLSeauqCwIMFBBxpnoaLtqIqNZUtu4V-0Uw-bXYYZ2yd9SK0RFA/formResponse';
@@ -229,10 +230,9 @@ const Support = () => {
           matches.length ? (
             <div className="space-y-2">{matches.map(faqItem)}</div>
           ) : (
-            <p className="text-sm text-gray-600 py-6">
-              No questions match that.{' '}
-              <button type="button" onClick={toContact} className="text-pink-700 font-semibold hover:underline">Ask us directly</button>
-            </p>
+            <EmptyState title="No questions match that" subtitle="Try a different word, or send us your question.">
+              <button type="button" onClick={toContact} className="text-sm text-pink-700 font-semibold hover:underline">Ask us directly</button>
+            </EmptyState>
           )
         ) : (
           <div className="space-y-8">

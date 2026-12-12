@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { collection, query, where, getDocs, doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { computeMemberEarnings, computeCompanyDisbursements, formatMoney } from '../utils/paidProjects';
+import EmptyState from '../components/EmptyState';
 
 const Account = () => {
   const { currentUser } = useAuth();
@@ -222,12 +223,11 @@ const Account = () => {
       <div className="bg-white border border-gray-200 rounded-xl p-5 mb-6">
         <h2 className="text-base font-bold text-gray-900 mb-3">Projects I've Joined</h2>
         {memberProjects.length === 0 ? (
-          <div className="text-center py-6">
-            <p className="text-gray-400 text-sm mb-3">You haven't joined any projects yet.</p>
+          <EmptyState compact title="You haven't joined any projects yet">
             <button onClick={() => navigate('/projects')} className="bg-pink-600 hover:bg-pink-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition-all">
               Browse Projects
             </button>
-          </div>
+          </EmptyState>
         ) : (
           <div className="space-y-2">
             {memberProjects.map(p => (

@@ -45,6 +45,7 @@ import { ReactionAvatars, ReactionsModal } from '../../components/community/Reac
 import FollowButton from '../../components/community/FollowButton';
 import usePosterName from '../../hooks/usePosterName';
 import { writeErrorMessage } from '../../utils/emailVerification';
+import EmptyState from '../../components/EmptyState';
 
 /**
  * She Model Tech - Single Post View
@@ -1067,12 +1068,7 @@ const SinglePost = () => {
                 ))}
               </div>
             ) : replies.length === 0 ? (
-              <div className="text-center py-8 xs:py-10 sm:py-12">
-                <div className="text-4xl xs:text-5xl sm:text-6xl mb-3 xs:mb-4">💬</div>
-                <p className="text-sm xs:text-base text-gray-500">
-                  No replies yet. Be the first to reply!
-                </p>
-              </div>
+              <EmptyState compact title="No replies yet" subtitle="Be the first to reply!" />
             ) : (
               <div className="space-y-4 xs:space-y-5 sm:space-y-6">
                 {replies.map((reply) => (

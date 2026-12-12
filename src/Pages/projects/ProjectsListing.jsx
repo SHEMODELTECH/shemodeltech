@@ -23,6 +23,7 @@ import { useFeatures } from '../../utils/features';
 import { ShareDialogButton, shareUrl } from '../../components/ShareButtons';
 import { COMPANY_COHORTS_ENABLED } from '../../config/companyAccess';
 import { useCollapsed } from '../../components/CollapseToggle';
+import EmptyState from '../../components/EmptyState';
 
 const industryTracks = [
   { value: 'healthcare', label: 'Healthcare / Medical' },
@@ -396,23 +397,17 @@ const ProjectsListing = () => {
             {/* Empty */}
             {!loading && filteredProjects.length === 0 && (
               filtering ? (
-                <div className="text-center py-16">
-                  <p className="text-gray-900 text-lg font-semibold mb-2">No projects match that</p>
-                  <p className="text-gray-500 text-sm mb-4">Try another word, or clear the filters.</p>
+                <EmptyState title="No projects match that" subtitle="Try another word, or clear the filters.">
                   <button onClick={clearFilters} className="text-sm font-semibold text-pink-700 hover:underline">Clear filters</button>
-                </div>
+                </EmptyState>
               ) : (
-                <div className="text-center py-16 px-4 border border-dashed border-gray-300 rounded-2xl">
-                  <p className="text-gray-900 text-lg font-semibold mb-2">No open projects right now</p>
-                  <p className="text-gray-600 text-sm max-w-md mx-auto mb-5">
-                    New projects open regularly. In the meantime, see what members have built in the
-                    Project Vault, or take a free course to get ready.
-                  </p>
-                  <div className="flex flex-col sm:flex-row gap-2 justify-center">
-                    <Link to="/project-vault" className="text-sm font-semibold bg-pink-600 hover:bg-pink-700 text-white px-4 py-2 rounded-lg">See the Project Vault</Link>
-                    <Link to="/learning" className="text-sm font-semibold border border-gray-300 hover:bg-gray-50 text-gray-800 px-4 py-2 rounded-lg">Browse courses</Link>
-                  </div>
-                </div>
+                <EmptyState
+                  title="No open projects right now"
+                  subtitle="New projects open regularly. In the meantime, see what members have built in the Project Vault, or take a free course to get ready."
+                >
+                  <Link to="/project-vault" className="text-sm font-semibold bg-pink-600 hover:bg-pink-700 text-white px-4 py-2 rounded-lg">See the Project Vault</Link>
+                  <Link to="/learning" className="text-sm font-semibold border border-gray-300 hover:bg-gray-50 text-gray-800 px-4 py-2 rounded-lg">Browse courses</Link>
+                </EmptyState>
               )
             )}
 

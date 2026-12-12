@@ -10,6 +10,7 @@ import { db } from '../../firebase/config';
 import { useAuth } from '../../context/AuthContext';
 import { sendEmailNow } from '../../utils/staffAlerts';
 import { TEAM_ROLES, roleTitle } from '../../config/teamRoles';
+import EmptyState from '../EmptyState';
 
 const STATUS = { new: ['New', 'bg-pink-50 text-pink-700'], approved: ['Approved', 'bg-pink-600 text-white'], declined: ['Declined', 'bg-gray-100 text-gray-700'] };
 const MIN_DECLINE_WORDS = 10;
@@ -89,7 +90,7 @@ const TeamApplicationsAdmin = () => {
         </select>
       </div>
 
-      {shown.length === 0 && <p className="text-sm text-gray-500 py-8 text-center">No applications here yet. People apply from the Team page (shemodeltech.com/team).</p>}
+      {shown.length === 0 && <EmptyState compact title="No applications here yet" subtitle="People apply from the Team page (shemodeltech.com/team)." />}
 
       <div className="space-y-3">
         {shown.map((a) => {

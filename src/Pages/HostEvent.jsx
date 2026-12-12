@@ -16,6 +16,7 @@ import { hasLink, isMeetingLink, normalizeLink, MEETING_SERVICES } from '../util
 import {
   CATEGORY_LABEL, EVENT_CATEGORIES, eventImages, formatWhen, getJoinUrl, isPast, listMyHostedEvents, listRegistrations, submitHostedEvent,
 } from '../utils/events';
+import EmptyState from '../components/EmptyState';
 
 const EMPTY = { title: '', category: 'workshop', when: '', durationMins: 60, hosts: '', description: '', capacity: '', joinUrl: '', imageUrl: '', images: [], projectId: null, projectTitle: null };
 const input = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-pink-500';
@@ -247,7 +248,7 @@ const HostEvent = () => {
             {mine === null ? (
               <p className="mt-2 text-sm text-gray-500">Loading…</p>
             ) : mine.length === 0 ? (
-              <p className="mt-2 text-sm text-gray-600">You haven’t hosted an event yet. Tap New event to plan your first.</p>
+              <EmptyState compact className="mt-2" title="You haven’t hosted an event yet" subtitle="Tap New event to plan your first." />
             ) : (
               <ul className="mt-2 divide-y divide-gray-200 border-y border-gray-200">
                 {mine.map((e) => {

@@ -55,6 +55,7 @@ export const FORUM_LIMITS = {
   replyMaxChars: 3000,
 };
 import { uploadDocumentToBlob, uploadImageToBlob } from '../../utils/blobStorage';
+import EmptyState from '../../components/EmptyState';
 
 const KINDS = {
   question: { label: 'Question', cls: 'bg-pink-50 text-pink-700' },
@@ -1033,9 +1034,7 @@ const CourseForum = ({ track, slug, courseTitle, hasCapstone = false, displayNam
       {threads === null ? (
         <p className="text-sm text-gray-500">Loading the forum...</p>
       ) : shown.length === 0 ? (
-        <p className="text-sm text-gray-500 border border-dashed border-gray-300 rounded-xl p-6 text-center">
-          No posts yet. Be the first to ask a question or start a discussion.
-        </p>
+        <EmptyState title="No posts yet" subtitle="Be the first to ask a question or start a discussion." />
       ) : (
         <ul className="space-y-2">
           {shown.map((t) => (

@@ -13,6 +13,7 @@ import { listPublished, toCatalogCourse } from '../../utils/learningPublished';
 import { getPublicCourseStats, showPublicStats, short, statsFor } from '../../utils/courseStats';
 import MentorCourseStaffTools from '../../components/MentorCourseStaffTools';
 import BuiltInCourseStaffTools, { useCourseOverridesVersion } from '../../components/BuiltInCourseStaffTools';
+import EmptyState from '../../components/EmptyState';
 
 // "Coding Developer Foundations" -> "Coding Developer"
 export const trackName = (t) => trackMeta(t).label.replace(/\s+Foundations$/, '');
@@ -313,18 +314,15 @@ const LearningHome = ({ mine = false }) => {
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-pink-500" />
           </div>
         ) : mine && !lr.signedIn ? (
-          <div className="text-center py-20">
-            <p className="text-gray-900 font-semibold mb-2">Sign in to see your courses</p>
+          <EmptyState className="mt-8" title="Sign in to see your courses">
             <button onClick={() => signInAndReturn(navigate, '/learning/my')} className="fd-btn" style={{ '--acc': '#D41470' }}>Sign in</button>
-          </div>
+          </EmptyState>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-20">
-            <p className="text-gray-900 font-semibold mb-1">
-              {mine ? 'You haven\u2019t enrolled in a course yet' : 'No courses match that search'}
-            </p>
-            <p className="text-gray-500 text-sm mb-5">
-              {mine ? 'Browse the catalog and enroll in anything that interests you. Every course is free.' : 'Try a different word, or clear the filters.'}
-            </p>
+          <EmptyState
+            className="mt-8"
+            title={mine ? 'You haven\u2019t enrolled in a course yet' : 'No courses match that search'}
+            subtitle={mine ? 'Browse the catalog and enroll in anything that interests you. Every course is free.' : 'Try a different word, or clear the filters.'}
+          >
             {mine ? (
               <Link to="/learning" className="fd-btn" style={{ '--acc': '#D41470' }}>Browse courses</Link>
             ) : (
@@ -332,7 +330,7 @@ const LearningHome = ({ mine = false }) => {
                 Clear filters
               </button>
             )}
-          </div>
+          </EmptyState>
         ) : grouped ? (
           ['start', ...TRACK_ORDER, 'company']
             .filter((t) => filtered.some((c) => c.track === t))

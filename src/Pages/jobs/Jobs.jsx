@@ -34,6 +34,7 @@ import {
   setJobStatus,
   updateJob,
 } from '../../utils/jobs';
+import EmptyState from '../../components/EmptyState';
 
 const useMyProfile = () => {
   const { currentUser } = useAuth();
@@ -280,10 +281,9 @@ export const JobsBoard = () => {
           )}
         </div>
       ) : shown.length === 0 ? (
-        <div className="border border-dashed border-gray-300 rounded-2xl p-8 text-center">
-          <p className="text-gray-700 text-sm mb-3">No jobs match that search.</p>
+        <EmptyState title="No jobs match that search" subtitle="Try a different word, or clear the filters.">
           <button onClick={() => { setQ(''); setType('all'); setRemoteOnly(false); }} className="text-sm font-semibold text-pink-700 hover:underline">Clear filters</button>
-        </div>
+        </EmptyState>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{shown.map((j) => <JobCard key={j.id} j={j} />)}</div>
       )}
@@ -468,11 +468,9 @@ export const MyJobs = () => {
       {jobs === null ? (
         <p className="text-gray-500 text-sm">Loading...</p>
       ) : jobs.length === 0 ? (
-        <div className="border border-dashed border-pink-200 bg-pink-50/30 rounded-2xl p-10 text-center">
-          <p className="text-gray-900 font-semibold mb-1">No job posts yet</p>
-          <p className="text-gray-600 text-sm max-w-md mx-auto mb-5">Post a role and members will see it on the Jobs board.</p>
+        <EmptyState title="No job posts yet" subtitle="Post a role and members will see it on the Jobs board.">
           <Link to="/jobs/new" className="inline-block text-sm font-semibold bg-pink-600 hover:bg-pink-700 text-white px-4 py-2 rounded-lg">Post a job</Link>
-        </div>
+        </EmptyState>
       ) : (
         <ul className="space-y-3">
           {jobs.map((j) => (

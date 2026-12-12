@@ -49,6 +49,7 @@ import PeopleListModal from '../../components/admin/PeopleListModal';
 import { useFeatures } from '../../utils/features';
 import { notifyLeadWaitlist } from '../../utils/projectProposals';
 import { BADGE_TRACKS, suggestTrack, roleTrack, trackByKey } from '../../config/badgeTracks';
+import EmptyState from '../../components/EmptyState';
 
 const PHASES = [
   { id: COHORT_STATUS.DRAFT, label: 'Draft', hint: 'Projects generated, hidden from members' },
@@ -659,7 +660,7 @@ const CohortManager = () => {
       )}
 
       {cohorts.length === 0 && (
-        <p className="text-gray-500 text-sm">No cohorts yet. Create one to get started.</p>
+        <EmptyState compact title="No cohorts yet" subtitle="Create one to get started." />
       )}
 
       {/* Cohorts */}

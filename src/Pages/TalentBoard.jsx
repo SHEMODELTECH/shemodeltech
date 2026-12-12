@@ -14,6 +14,7 @@ import { loadMemberDirectory } from '../utils/memberIndex';
 import TierBadge from '../components/TierBadge';
 import { trackStandings } from '../components/BadgeShowcase';
 import { listFounders } from '../utils/founders';
+import EmptyState from '../components/EmptyState';
 
 const badgeOptions = [
   { id: '', label: 'All Tracks' },
@@ -195,21 +196,17 @@ const TalentBoard = () => {
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-pink-600"></div>
           </div>
         ) : talents.length === 0 ? (
-          <div className="text-center py-12 px-4 border border-dashed border-gray-300 rounded-2xl">
-            <p className="text-gray-900 font-semibold mb-1">The Talent Board is just getting started</p>
-            <p className="text-gray-600 text-sm max-w-md mx-auto mb-5">
-              Members appear here as they join. Badges, earned on real projects, show verified work.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-2 justify-center">
-              <Link to="/projects" className="text-sm font-semibold bg-pink-600 hover:bg-pink-700 text-white px-4 py-2 rounded-lg">Find a project</Link>
-              <Link to="/badges" className="text-sm font-semibold border border-gray-300 hover:bg-gray-50 text-gray-800 px-4 py-2 rounded-lg">How badges work</Link>
-            </div>
-          </div>
+          <EmptyState
+            title="The Talent Board is just getting started"
+            subtitle="Members appear here as they join. Badges, earned on real projects, show verified work."
+          >
+            <Link to="/projects" className="text-sm font-semibold bg-pink-600 hover:bg-pink-700 text-white px-4 py-2 rounded-lg">Find a project</Link>
+            <Link to="/badges" className="text-sm font-semibold border border-gray-300 hover:bg-gray-50 text-gray-800 px-4 py-2 rounded-lg">How badges work</Link>
+          </EmptyState>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-16">
-            <p className="text-gray-700 text-sm mb-3">No one matches that search.</p>
+          <EmptyState title="No one matches that search" subtitle="Try a different name or skill, or clear the filters.">
             <button onClick={() => { setSearchTerm(''); setFilterBadge(''); }} className="text-sm font-semibold text-pink-700 hover:underline">Clear filters</button>
-          </div>
+          </EmptyState>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             {filtered.slice(0, shown).map((talent) => {

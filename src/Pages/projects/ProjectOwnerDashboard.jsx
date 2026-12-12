@@ -17,6 +17,7 @@ import { isPremium } from '../../config/premium';
 import PremiumBadge from '../../components/PremiumBadge';
 import { listMySponsorRequests, listSponsoredCohorts, listSponsoredProjects } from '../../utils/sponsorships2';
 import { useFeatures } from '../../utils/features';
+import EmptyState from '../../components/EmptyState';
 
 const industryTracks = [
   { value: 'healthcare', label: 'Healthcare / Medical' },
@@ -628,19 +629,18 @@ const ProjectOwnerDashboard = () => {
             </div>
 
             {myProjects.length === 0 ? (
-              <div className="text-center py-20">
-                <p className="text-gray-400 text-lg font-semibold mb-2">{isCompany ? 'No paid projects yet' : 'No projects yet'}</p>
-                <p className="text-gray-500 text-sm mb-6">
-                  {isCompany
-                    ? 'She Model Tech runs every project. Explore the Talent Board, and see our company tiers for jobs, featured placement, and more.'
-                    : 'Browse projects to find one to join or lead.'}
-                </p>
+              <EmptyState
+                title={isCompany ? 'No paid projects yet' : 'No projects yet'}
+                subtitle={isCompany
+                  ? 'She Model Tech runs every project. Explore the Talent Board, and see our company tiers for jobs, featured placement, and more.'
+                  : 'Browse projects to find one to join or lead.'}
+              >
                 {isCompany ? (
                   <Link to="/premium" className="px-6 py-3 bg-gradient-to-r from-pink-500 to-pink-600 text-white font-bold rounded-xl text-sm">See company tiers</Link>
                 ) : (
                   <Link to="/projects" className="px-6 py-3 bg-gradient-to-r from-pink-500 to-pink-600 text-white font-bold rounded-xl text-sm">Browse projects</Link>
                 )}
-              </div>
+              </EmptyState>
             ) : (
               <div className="space-y-6">
                 {focusId && (

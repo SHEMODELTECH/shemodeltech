@@ -18,6 +18,7 @@ import {
 } from '../utils/founders';
 import { acceptInvite, createGroup, declineInvite, groupsOf, invitesFor } from '../utils/founderGroups';
 import { doc, getDoc } from 'firebase/firestore';
+import EmptyState from '../components/EmptyState';
 
 const trackLabel = (name) => BADGE_TRACKS.find((t) => t.name === name)?.label || name;
 const EMPTY = { partnerOptIn: false, ideaName: '', tagline: '', problem: '', audience: '', solution: '', stage: 'idea', tracksNeeded: [], rolesNeeded: '', why: '' };
@@ -419,10 +420,10 @@ const Founders = () => {
       {founders === null ? (
         <div className="flex justify-center py-12"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-pink-600" /></div>
       ) : shown.length === 0 ? (
-        <div className="text-center py-12 px-4 border border-dashed border-gray-300 rounded-2xl">
-          <p className="text-gray-900 font-semibold">{founders.length ? 'No founders need that track right now.' : 'No founders yet'}</p>
-          <p className="text-gray-600 text-sm mt-1">{founders.length ? 'Try another track.' : 'Accepted founders will appear here with the roles they need.'}</p>
-        </div>
+        <EmptyState
+          title={founders.length ? 'No founders need that track right now' : 'No founders yet'}
+          subtitle={founders.length ? 'Try another track.' : 'Accepted founders will appear here with the roles they need.'}
+        />
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {shown.map((p) => (

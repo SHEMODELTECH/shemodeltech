@@ -13,6 +13,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { loadMemberDirectory } from '../utils/memberIndex';
 import ProjectPayBadge from '../components/ProjectPayBadge';
+import EmptyState from '../components/EmptyState';
 
 // Search data kept in memory for 5 minutes while the app is open.
 const SEARCH_CACHE = { at: 0, data: null };
@@ -154,14 +155,9 @@ const SearchPage = () => {
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-pink-600"></div>
         </div>
       ) : !q ? (
-        <div className="text-center py-14">
-          <p className="text-gray-400 text-sm">Type to search across members, projects, and courses.</p>
-        </div>
+        <EmptyState title="Search She Model Tech" subtitle="Type to search across members, projects, and courses." />
       ) : total === 0 ? (
-        <div className="text-center py-14">
-          <p className="text-gray-700 text-sm font-semibold mb-1">No results for "{term}"</p>
-          <p className="text-gray-400 text-xs">Try a different name, project title, course, or track.</p>
-        </div>
+        <EmptyState title={`No results for "${term}"`} subtitle="Try a different name, project title, course, or track." />
       ) : (
         <div>
           {memberResults.length > 0 && (

@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
+import EmptyState from '../EmptyState';
 
 // groups: [{ key, heading, sub, people: [{ key, name, email, photo, note }] }]
 const PeopleListModal = ({ title, subtitle, groups = [], loading = false, error = '', onClose }) => {
@@ -47,7 +48,7 @@ const PeopleListModal = ({ title, subtitle, groups = [], loading = false, error 
           ) : error ? (
             <p className="text-sm text-red-600 py-4">{error}</p>
           ) : !shown.length ? (
-            <p className="text-sm text-gray-400 py-4">{q ? 'No one matches.' : 'No one here yet.'}</p>
+            <EmptyState compact title={q ? 'No one matches' : 'No one here yet'} />
           ) : (
             shown.map((g) => (
               <div key={g.key || g.heading || 'all'} className="pt-3">

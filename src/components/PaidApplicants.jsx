@@ -7,6 +7,7 @@ import { collection, getDocs, query, where } from 'firebase/firestore';
 import { toast } from 'react-toastify';
 import { db } from '../firebase/config';
 import { decideApplication } from '../utils/companyCohorts';
+import EmptyState from './EmptyState';
 
 const STATUS = {
   submitted: ['Applied', 'bg-gray-100 text-gray-700'],
@@ -63,7 +64,7 @@ const PaidApplicants = ({ cohort }) => {
     <div className="mb-8">
       <h2 className="text-gray-900 font-bold mb-3">Applicants ({apps.length})</h2>
       {apps.length === 0 ? (
-        <p className="text-gray-500 text-sm">No applications yet.</p>
+        <EmptyState compact title="No applications yet" />
       ) : (
         <ul className="space-y-2">
           {apps.map((a) => {

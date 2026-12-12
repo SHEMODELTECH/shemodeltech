@@ -19,6 +19,7 @@ import { trackMeta } from '../../utils/foundationsCourses';
 import { listPublished, PUBLISHED_PREFIX } from '../../utils/learningPublished';
 import { ONLINE_WINDOW_MS, timeAgo } from '../../utils/presence';
 import PeopleListModal from './PeopleListModal';
+import EmptyState from '../EmptyState';
 
 const PAGE = 50;
 const DAY = 24 * 60 * 60 * 1000;
@@ -288,7 +289,7 @@ const LearnersAdmin = ({ users = [] }) => {
       <p className="text-xs text-gray-500">{rows.length} learner{rows.length === 1 ? '' : 's'}</p>
 
       {rows.length === 0 ? (
-        <p className="text-gray-400 text-sm">{learners.length ? 'No learners match.' : 'No one has enrolled in a course yet.'}</p>
+        <EmptyState compact title={learners.length ? 'No learners match' : 'No one has enrolled in a course yet'} subtitle={learners.length ? 'Try a different name or filter.' : null} />
       ) : (
         <ul className="space-y-2">
           {rows.slice(0, shown).map((l) => {

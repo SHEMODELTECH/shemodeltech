@@ -20,6 +20,7 @@ import { getUserDocCached } from '../../utils/firestoreHelpers';
 import { isUnpublished } from '../../utils/projectPublishing';
 import { writeErrorMessage } from '../../utils/emailVerification';
 import { BADGE_TRACKS, roleTrack, trackByKey } from '../../config/badgeTracks';
+import EmptyState from '../../components/EmptyState';
 
 const formatTime = (ts) => {
   if (!ts) return '';
@@ -882,7 +883,7 @@ const ProjectWorkspace = () => {
           {/* Posts */}
           <div className="space-y-4 mb-6 max-h-[60vh] overflow-y-auto pr-1">
             {topPosts.length === 0 && (
-              <div className="text-center py-10"><p className="text-gray-400 text-sm">No posts yet. Start a discussion!</p></div>
+              <EmptyState compact title="No posts yet" subtitle="Start a discussion!" />
             )}
             {topPosts.map(post => (
               <div key={post.id} id={`forum-${post.id}`} className={`bg-white border rounded-xl p-4 transition-colors ${highlightId === post.id ? 'border-pink-400 ring-2 ring-pink-100' : 'border-gray-200'}`}>
@@ -1159,7 +1160,7 @@ const ProjectWorkspace = () => {
             )}
             <h3 className="text-base font-bold text-gray-900 mb-4">Team Members</h3>
             {teamMembers.length === 0 ? (
-              <p className="text-gray-400 text-sm text-center py-6">No team members yet.</p>
+              <EmptyState compact title="No team members yet" />
             ) : (
               <div className="space-y-3">
                 {teamMembers.map((member, i) => (

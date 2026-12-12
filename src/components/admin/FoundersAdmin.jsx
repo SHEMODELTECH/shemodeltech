@@ -13,6 +13,7 @@ import { notifyMember, sendEmailNow } from '../../utils/staffAlerts';
 import { BADGE_TRACKS } from '../../config/badgeTracks';
 import { CONFERENCE_FIELDS, CONFERENCE_NOTE, getConference, publishCard, removeCard, saveConference, setPitchSlot, slotLabel, stageLabel } from '../../utils/founders';
 import { closeReport } from '../../utils/founderGroups';
+import EmptyState from '../EmptyState';
 
 const STATUS = { pending: ['To review', 'bg-pink-50 text-pink-700'], accepted: ['Accepted', 'bg-pink-600 text-white'], declined: ['Declined', 'bg-gray-100 text-gray-700'] };
 const MIN_DECLINE_WORDS = 10;
@@ -212,7 +213,7 @@ const FoundersAdmin = () => {
         <p className="text-sm text-gray-600 mb-3">Coming: {rows.filter((p) => p.status === 'accepted' && p.attendance === 'yes').length} · Can’t make it: {rows.filter((p) => p.status === 'accepted' && p.attendance === 'no').length} · No answer yet: {rows.filter((p) => p.status === 'accepted' && !p.attendance).length} · Open to partner events: {rows.filter((p) => p.status === 'accepted' && p.partnerOptIn).length}</p>
       )}
       {filter === 'conference' ? <ConferenceForm founders={rows.filter((p) => p.status === 'accepted')} by={currentUser?.email} /> : filter === 'reported' ? reportedView : (<>
-      {shown.length === 0 && <p className="text-sm text-gray-500 py-8 text-center">No pitches here yet. Members with a badge apply from the Founders page.</p>}
+      {shown.length === 0 && <EmptyState compact title="No pitches here yet" subtitle="Members with a badge apply from the Founders page." />}
 
       <div className="space-y-3">
         {shown.map((p) => {

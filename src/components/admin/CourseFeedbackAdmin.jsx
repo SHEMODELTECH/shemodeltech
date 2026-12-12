@@ -23,6 +23,7 @@ import { COURSES_BY_TRACK } from '../../utils/foundationsCoursesData';
 import { trackMeta } from '../../utils/foundationsCourses';
 import { listPublished, PUBLISHED_PREFIX } from '../../utils/learningPublished';
 import { feedbackKey, REACTIONS } from '../../Pages/learning/CourseFeedback';
+import EmptyState from '../EmptyState';
 
 const TRACKS = ['TechDev', 'TechArchs', 'TechQA', 'TechGuard', 'TechPO', 'TechLeads', 'start', 'company'];
 const toDate = (t) => (t?.toDate ? t.toDate() : t ? new Date(t) : null);
@@ -319,7 +320,7 @@ const CourseFeedbackAdmin = ({ isAdmin = false }) => {
       {rows === null ? (
         <p className="text-gray-400 text-sm">Counting feedback on every course…</p>
       ) : shown.length === 0 ? (
-        <p className="text-gray-400 text-sm">{showEmpty ? 'No courses match.' : 'No feedback yet. Tick the box above to see every course.'}</p>
+        <EmptyState compact title={showEmpty ? 'No courses match' : 'No feedback yet'} subtitle={showEmpty ? 'Try a different word.' : 'Tick the box above to see every course.'} />
       ) : (
         <ul className="space-y-2">
           {shown.map((c) => {

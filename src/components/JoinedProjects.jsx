@@ -14,6 +14,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { collection, query, where, getDocs, doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import EmptyState from './EmptyState';
 
 const STATUS = {
   submitted: { label: 'Applied', cls: 'bg-pink-50 text-pink-700 border-pink-200' },
@@ -174,16 +175,14 @@ const JoinedProjects = ({ currentUser }) => {
 
   if (rows.length === 0) {
     return (
-      <div className="text-center py-20">
-        <p className="text-gray-400 text-lg font-semibold mb-2">You haven&rsquo;t joined a project yet</p>
-        <p className="text-gray-500 text-sm mb-6">Projects you apply to, free or paid, will show here.</p>
+      <EmptyState title={'You haven\u2019t joined a project yet'} subtitle="Projects you apply to, free or paid, will show here.">
         <Link
           to="/projects"
           className="px-6 py-3 bg-pink-600 hover:bg-pink-700 text-white font-bold rounded-xl text-sm"
         >
           Browse projects
         </Link>
-      </div>
+      </EmptyState>
     );
   }
 

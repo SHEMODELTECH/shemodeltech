@@ -10,6 +10,7 @@ import TierBadge from '../components/TierBadge';
 import { formatMoney, hasOpenDispute, confirmPaymentReceived, markOwnerPaidAll, isReadyToComplete, healPaidProjectStatus, smtPays } from '../utils/paidProjects';
 import { toast } from 'react-toastify';
 import { levelForCount } from '../config/badgeTracks';
+import EmptyState from '../components/EmptyState';
 
 // Map a badge category (stored on evaluations) to its badge image in /public/Images.
 const BADGE_IMAGES = {
@@ -354,11 +355,9 @@ const ProjectVault = () => {
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-pink-600"></div>
           </div>
         ) : (completedProjects.length === 0 && awaitingProjects.length === 0) ? (
-          <div className="bg-white border border-gray-200 rounded-xl p-10 text-center">
-            <p className="text-gray-900 font-semibold text-lg mb-2">No completed projects yet</p>
-            <p className="text-gray-400 text-sm mb-4">Complete your first project to see it here with a certificate.</p>
+          <EmptyState title="No completed projects yet" subtitle="Complete your first project to see it here with a certificate.">
             <a href="/projects" className="inline-block bg-pink-600 hover:bg-pink-700 text-white font-semibold text-sm px-5 py-2.5 rounded-lg transition-all">Browse Projects</a>
-          </div>
+          </EmptyState>
         ) : (
           <div className="space-y-6">
             {/* Paid projects awaiting payment confirmation */}

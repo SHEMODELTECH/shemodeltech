@@ -14,6 +14,7 @@ import {
   CATEGORY_LABEL, EVENT_CATEGORIES, eventImages, deleteEvent, formatWhen, getJoinUrl, getRecordingUrl, isPast, listAllEvents,
   listRegistrations, saveEvent, saveRecording, setPresenter, setShowOnPage,
 } from '../../utils/events';
+import EmptyState from '../EmptyState';
 
 const EMPTY = { title: '', category: 'workshop', when: '', durationMins: 60, hosts: '', description: '', capacity: '', joinUrl: '', learnMoreUrl: '', imageUrl: '', images: [], published: false };
 const input = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500';
@@ -358,7 +359,7 @@ const EventsAdmin = () => {
       {events === null ? (
         <p className="text-sm text-gray-500">Loading…</p>
       ) : events.length === 0 ? (
-        <p className="text-sm text-gray-500">No events yet. Create your first one.</p>
+        <EmptyState compact title="No events yet" subtitle="Create your first one." />
       ) : (
         <ul className="divide-y divide-gray-200 border-y border-gray-200">
           {events.map((e) => (

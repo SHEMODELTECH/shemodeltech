@@ -10,6 +10,7 @@ import { collection, deleteDoc, doc, getDocs, orderBy, query, serverTimestamp, u
 import { toast } from 'react-toastify';
 import { db } from '../../firebase/config';
 import { useAuth } from '../../context/AuthContext';
+import EmptyState from '../EmptyState';
 
 const STATUS = {
   new: ['New', 'bg-pink-50 text-pink-700'],
@@ -79,9 +80,11 @@ const FundingRequestsAdmin = () => {
       </div>
 
       {shown.length === 0 && (
-        <p className="text-sm text-gray-500 py-6 text-center border border-dashed border-gray-300 rounded-xl">
-          {rows.length === 0 ? 'No funding requests yet. They arrive from Support our mission (shemodeltech.com/support-our-mission).' : 'Nothing here.'}
-        </p>
+        <EmptyState
+          compact
+          title={rows.length === 0 ? 'No funding requests yet' : 'Nothing here'}
+          subtitle={rows.length === 0 ? 'They arrive from Support our mission (shemodeltech.com/support-our-mission).' : null}
+        />
       )}
 
       <div className="space-y-3">

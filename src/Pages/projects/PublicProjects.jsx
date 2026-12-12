@@ -11,6 +11,7 @@ import { getPayRangeLabel } from '../../utils/paidProjects';
 import { signInAndReturn } from '../learning/LearningLayout';
 import { getIndustryLabel, formatTimeline } from './ProjectsListing';
 import { ShareDialogButton, shareUrl } from '../../components/ShareButtons';
+import EmptyState from '../../components/EmptyState';
 
 const statusLabel = (p) =>
   p.status === 'lead_recruitment' ? 'Needs a Lead' : p.status === 'setup' ? 'Being set up' : p.applicationsOpen === false ? 'Closed' : 'Open to Join';
@@ -81,10 +82,7 @@ const PublicProjects = () => {
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-pink-600" />
           </div>
         ) : shown.length === 0 ? (
-          <div className="text-center py-20">
-            <p className="text-gray-500 font-semibold">No projects to show right now.</p>
-            <p className="text-gray-500 text-sm mt-1">New projects open regularly. Sign in to hear when they do.</p>
-          </div>
+          <EmptyState className="mt-6" title="No projects to show right now" subtitle="New projects open regularly. Sign in to hear when they do." />
         ) : (
           <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
             {shown.map((p) => (

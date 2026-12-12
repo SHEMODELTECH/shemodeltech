@@ -50,6 +50,7 @@ import { uploadDocumentToBlob } from '../../utils/blobStorage';
 import { BRAND } from '../../config/brand';
 import { PUBLISHED_PREFIX, getPublished, publishToLearning, unpublishFromLearning } from '../../utils/learningPublished';
 import { todayISO } from '../../utils/dateRules';
+import EmptyState from '../../components/EmptyState';
 
 const TRACKS = [
   ['', 'General'],
@@ -561,14 +562,10 @@ const TeacherList = ({ access }) => {
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-pink-500" />
         </div>
       ) : shown.length === 0 ? (
-        <div className="text-center py-20 border border-dashed border-gray-300 rounded-2xl">
-          <p className="font-semibold text-gray-900">
-            {items.length ? 'Nothing matches that search' : 'No courses yet'}
-          </p>
-          <p className="text-sm text-gray-600 mt-1">
-            {items.length ? 'Try another word or track.' : 'Upload an instructor edition as an HTML file, or write notes here.'}
-          </p>
-        </div>
+        <EmptyState
+          title={items.length ? 'Nothing matches that search' : 'No courses yet'}
+          subtitle={items.length ? 'Try another word or track.' : 'Upload an instructor edition as an HTML file, or write notes here.'}
+        />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((c) => (
