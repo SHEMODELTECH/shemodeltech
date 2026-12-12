@@ -310,7 +310,7 @@ const AppLayout = ({ children, flush = false }) => {
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 py-6 px-3 space-y-3 lg:space-y-4 overflow-y-auto">
+        <nav className="flex-1 py-6 px-3 lg:px-5 space-y-3 lg:space-y-4 overflow-y-auto">
           {navItems.filter((item) => {
             if (item.hidden) return false;
             if (isStaffUser) return true;
@@ -328,18 +328,18 @@ const AppLayout = ({ children, flush = false }) => {
                 <div key={item.label}>
                   <button
                     onClick={() => toggle(o => !o)}
-                    className={`group w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-all ${
+                    className={`group w-full flex items-center gap-3 lg:gap-4 px-3 py-3 lg:px-4 xl:py-3.5 rounded-xl text-sm lg:text-base xl:text-lg font-medium transition-all ${
                       anyChildActive ? 'text-pink-700 bg-pink-50' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                     }`}
                   >
-                    <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={item.icon} /></svg>
+                    <svg className="w-5 h-5 lg:w-6 lg:h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={item.icon} /></svg>
                     <span className="flex-1 text-left">{item.label}</span>
-                    <svg className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                    <svg className={`w-4 h-4 lg:w-5 lg:h-5 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
                   </button>
                   <div className={`overflow-hidden transition-all duration-200 ${isOpen ? 'max-h-[200rem] mt-2' : 'max-h-0'}`}>
-                    <div className="ml-5 pl-3 border-l-2 border-gray-100 space-y-2 py-1">
+                    <div className="ml-5 lg:ml-7 pl-3 lg:pl-4 border-l-2 border-gray-100 space-y-2 py-1">
                       {item.children.map(child => child.heading ? (
-                        <p key={child.path} className="px-3 pt-3 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 first:pt-1">
+                        <p key={child.path} className="px-3 pt-3 pb-0.5 text-[10px] lg:text-xs font-bold uppercase tracking-wider text-gray-400 first:pt-1">
                           {child.heading}
                         </p>
                       ) : child.locked ? (
@@ -348,19 +348,19 @@ const AppLayout = ({ children, flush = false }) => {
                           role="note"
                           aria-disabled="true"
                           title="Unlocks after you complete at least one project as a lead or collaborator and earn your first badge."
-                          className="block px-3 py-2 rounded-lg text-sm text-gray-400 cursor-not-allowed"
+                          className="block px-3 py-2 rounded-lg text-sm lg:text-[0.95rem] text-gray-400 cursor-not-allowed"
                         >
                           <span className="flex items-center gap-1.5">
                             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
                             {child.label}
                           </span>
-                          <span className="block text-[11px] leading-snug mt-0.5">Unlocks after you complete a project (as a lead or collaborator) and earn your first badge.</span>
+                          <span className="block text-[11px] lg:text-xs leading-snug mt-0.5">Unlocks after you complete a project (as a lead or collaborator) and earn your first badge.</span>
                         </div>
                       ) : (
                         <Link
                           key={child.path}
                           to={child.path}
-                          className={`block px-3 py-2 rounded-lg text-sm transition-all ${
+                          className={`block px-3 py-2 lg:py-2.5 rounded-lg text-sm lg:text-[0.95rem] xl:text-base transition-all ${
                             isActive(child.path) ? 'bg-pink-600 text-white font-semibold shadow-sm' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100 font-medium'
                           }`}
                         >
@@ -378,12 +378,12 @@ const AppLayout = ({ children, flush = false }) => {
               <Link
                 key={item.path}
                 to={item.path}
-                className={`group flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-all ${
+                className={`group flex items-center gap-3 lg:gap-4 px-3 py-3 lg:px-4 xl:py-3.5 rounded-xl text-sm lg:text-base xl:text-lg font-medium transition-all ${
                   active ? 'bg-pink-600 text-white shadow-sm' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                 }`}
               >
                 {item.icon && (
-                  <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={item.icon} /></svg>
+                  <svg className="w-5 h-5 lg:w-6 lg:h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={item.icon} /></svg>
                 )}
                 <span className="flex-1">{item.label}</span>
                 {item.badge > 0 && (
@@ -397,23 +397,23 @@ const AppLayout = ({ children, flush = false }) => {
         </nav>
 
         {/* User + Logout */}
-        <div className="border-t border-gray-200 p-3 space-y-2">
+        <div className="border-t border-gray-200 p-3 lg:px-5 lg:py-4 space-y-2">
           {currentUser && (
-            <Link to={`/profile/${currentUser.uid}`} className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+            <Link to={`/profile/${currentUser.uid}`} className="flex items-center gap-2 lg:gap-3 px-3 py-2 lg:px-4 rounded-lg hover:bg-gray-100 transition-colors">
               {currentUser.photoURL ? (
-                <img src={currentUser.photoURL} alt="" className="w-8 h-8 rounded-full object-cover border border-gray-200" />
+                <img src={currentUser.photoURL} alt="" className="w-8 h-8 lg:w-10 lg:h-10 rounded-full object-cover border border-gray-200" />
               ) : (
-                <div className="w-8 h-8 rounded-full bg-pink-600 flex items-center justify-center text-white text-sm font-bold">
+                <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full bg-pink-600 flex items-center justify-center text-white text-sm font-bold">
                   {currentUser.displayName?.[0] || 'U'}
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <p className="text-gray-900 text-sm font-medium truncate">{currentUser.displayName || 'User'}</p>
-                <p className="text-gray-500 text-xs truncate">{currentUser.email}</p>
+                <p className="text-gray-900 text-sm lg:text-base font-medium truncate">{currentUser.displayName || 'User'}</p>
+                <p className="text-gray-500 text-xs lg:text-sm truncate">{currentUser.email}</p>
               </div>
             </Link>
           )}
-          <Link to="/logout" className="block px-3 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-red-400 hover:bg-gray-100 transition-colors">
+          <Link to="/logout" className="block px-3 py-2 lg:px-4 rounded-lg text-sm lg:text-base font-medium text-gray-400 hover:text-red-400 hover:bg-gray-100 transition-colors">
             Logout
           </Link>
         </div>
