@@ -7,11 +7,11 @@
 //   useWallView()  counts a view once the card is at least half on screen.
 import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
-import { REACTIONS } from '../utils/updateSocial';
 import { compact, notifyWallReaction, recordView, repostCard, setWallReaction } from '../utils/wallStats';
 import ReactionsModal from './ReactionsModal';
 import { usePhotos } from '../hooks/usePhotos';
 import { writeErrorMessage } from '../utils/emailVerification';
+import FeedActionRow from './FeedActionRow';
 
 const Pointer = () => (
   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -54,13 +54,6 @@ export const useWallView = (key, me, ownerUid, onCounted, ready = true) => {
   return ref;
 };
 
-const Btn = ({ onClick, children, active, label }) => (
-  <button type="button" onClick={onClick} aria-label={label}
-    className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${active ? 'text-pink-700' : 'text-gray-600'} hover:bg-gray-100`}>
-    {children}
-  </button>
-);
-
 /**
  * card: { key, kind, headline, text, link (page on the site, for Send and the repost),
  *         ownerUid (told about reactions), what ("your badge", ...), actorId, actorName, projectTitle }
@@ -74,8 +67,6 @@ const WallActions = ({ card, stats = {}, onStats, me, onReposted }) => {
   const [whoOpen, setWhoOpen] = useState(false);
   const photoOf = usePhotos(Object.keys(stats.reactions || {}), stats.reactionPhotos);
   const mine = (stats.reactions || {})[me.uid];
-  const reactions = Object.values(stats.reactions || {});
-  const top = [...new Set(reactions)].slice(0, 3);
   const fullUrl = `${window.location.origin}${card.link || '/proof-wall'}`;
 
   const react = async (emoji) => {
@@ -120,51 +111,23 @@ const WallActions = ({ card, stats = {}, onStats, me, onReposted }) => {
   };
 
   return (
-    <div className="mt-2">
-      {(reactions.length > 0 || stats.repostCount > 0) && (
-        <div className="flex items-center justify-between text-xs text-gray-500 pb-1.5">
-          {reactions.length > 0 ? (
-            <span className="relative">
-              <button type="button" onClick={() => setWhoOpen((o) => !o)} aria-expanded={whoOpen} aria-label="See who reacted"
-                className="flex items-center gap-1.5 hover:underline">
-                <span className="flex -space-x-1.5">
-                  {Object.keys(stats.reactions || {}).slice(0, 3).map((u) => {
-                    const photo = photoOf(u);
-                    const name = stats.reactionNames?.[u] || '?';
-                    return photo ? (
-                      <img key={u} src={photo} alt="" className="w-5 h-5 rounded-full border-2 border-white object-cover" />
-                    ) : (
-                      <span key={u} className="w-5 h-5 rounded-full border-2 border-white bg-pink-100 text-pink-700 text-[9px] font-bold flex items-center justify-center">{name.charAt(0).toUpperCase()}</span>
-                    );
-                  })}
-                </span>
-                <span>{top.join('')} {reactions.length}</span>
-              </button>
-              {whoOpen && (
-                <ReactionsModal reactions={stats.reactions} names={stats.reactionNames}
-                  photos={Object.fromEntries(Object.keys(stats.reactions || {}).map((u) => [u, photoOf(u)]))}
-                  onClose={() => setWhoOpen(false)} />
-              )}
-            </span>
-          ) : <span />}
-          {stats.repostCount > 0 && <span>{stats.repostCount} repost{stats.repostCount === 1 ? '' : 's'}</span>}
-        </div>
+    <div className="mt-1">
+      <FeedActionRow
+        mine={mine}
+        reactions={stats.reactions}
+        onReact={react}
+        picker={picker}
+        setPicker={setPicker}
+        reposts={stats.repostCount || 0}
+        onRepost={() => setReposting((x) => !x)}
+        onSend={send}
+        onWho={() => setWhoOpen(true)}
+      />
+      {whoOpen && (
+        <ReactionsModal reactions={stats.reactions} names={stats.reactionNames}
+          photos={Object.fromEntries(Object.keys(stats.reactions || {}).map((u) => [u, photoOf(u)]))}
+          onClose={() => setWhoOpen(false)} />
       )}
-      <div className="relative flex border-t border-gray-100 pt-1">
-        {picker && (
-          <div className="absolute bottom-full left-0 mb-1 flex gap-1 bg-white border border-gray-200 shadow-lg rounded-full px-2 py-1 z-10" role="menu">
-            {REACTIONS.map(([e, l]) => (
-              <button key={l} type="button" onClick={() => react(e)} title={l} aria-label={l} className="text-xl hover:scale-125 transition-transform px-0.5">{e}</button>
-            ))}
-          </div>
-        )}
-        <Btn onClick={() => (mine ? react(mine) : setPicker((x) => !x))} active={!!mine} label="React">
-          <span aria-hidden="true">{mine || '👍'}</span>{mine ? REACTIONS.find(([e]) => e === mine)?.[1] : 'Like'}
-        </Btn>
-        <button type="button" onClick={() => setPicker((x) => !x)} aria-label="Choose a reaction" className="px-1 text-gray-400 hover:text-gray-700 text-xs">▾</button>
-        <Btn onClick={() => setReposting((x) => !x)} label="Repost"><span aria-hidden="true">🔁</span>Repost</Btn>
-        <Btn onClick={send} label="Send"><span aria-hidden="true">📤</span>Send</Btn>
-      </div>
       {reposting && (
         <div className="mt-2 rounded-lg border border-gray-200 p-3">
           <textarea rows={2} maxLength={1000} value={repostText} onChange={(e) => setRepostText(e.target.value)}

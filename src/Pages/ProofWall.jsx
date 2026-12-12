@@ -471,9 +471,19 @@ const ProofWall = () => {
   // Each links to their profile.
   const [talent, setTalent] = useState([]);
   const [loadingTalent, setLoadingTalent] = useState(false);
+  // "Recommended for you": members who recently earned badges (not you).
+  // The order changes once a day so the same three don't sit there forever.
+  const [recMore, setRecMore] = useState(false);
+  const recommended = useMemo(() => {
+    const others = talent.filter((m) => m.uid && m.uid !== currentUser?.uid);
+    if (!others.length) return [];
+    const start = Math.floor(Date.now() / 86400000) % others.length;
+    return [...others.slice(start), ...others.slice(0, start)];
+  }, [talent, currentUser?.uid]);
 
   useEffect(() => {
-    if ((filter !== 'talent' && filter !== 'all') || !myData?.isCompany) return;
+    // Everyone gets "Recommended for you" on All Activity; the Top Talent tab is for companies.
+    if (!myData || (filter !== 'talent' && filter !== 'all') || (filter === 'talent' && !myData.isCompany)) return;
     let active = true;
     (async () => {
       setLoadingTalent(true);
@@ -750,6 +760,53 @@ const ProofWall = () => {
       {(myName || currentUser?.email || '?')[0].toUpperCase()}
     </span>
   ));
+
+  // "Recommended for you" card, shown inside the All Activity feed.
+  // Follow isn't part of She Model Tech, so each person gets a "View" button.
+  const recShown = recommended.slice(0, recMore ? 8 : 3);
+  const recCard = filter === 'all' && recShown.length > 0 ? (
+    <div className={`${CARD} pt-3 overflow-hidden`}>
+      <p className="px-4 text-sm font-semibold text-gray-900">Recommended for you</p>
+      <ul className="mt-1">
+        {recShown.map((m, i) => {
+          const go = clickThen(statKey('t', m.uid), m.uid, () => navigate(`/profile/${m.uid}`));
+          const headline = [...new Set([m.specialization, m.track, m.level].filter(Boolean))].slice(0, 2).join(' · ') || 'She Model Tech member';
+          const sub = m.badgeName
+            ? `Earned ${m.badgeName}${m.badgeProjectTitle ? ` on ${m.badgeProjectTitle}` : ''}`
+            : (m.level || '');
+          return (
+            <li key={m.uid} className={`flex items-center gap-3 px-4 py-3 ${i > 0 ? 'border-t border-gray-100' : ''}`}>
+              <button type="button" onClick={go} className="flex-shrink-0 rounded-full" aria-label={`View ${m.name}'s profile`}>
+                {m.photoURL ? (
+                  <img src={m.photoURL} alt="" loading="lazy" className="w-14 h-14 rounded-full object-cover" />
+                ) : (
+                  <span className="w-14 h-14 rounded-full bg-pink-600 text-white flex items-center justify-center text-lg font-bold">
+                    {(m.name || 'M').charAt(0).toUpperCase()}
+                  </span>
+                )}
+              </button>
+              <button type="button" onClick={go} className="min-w-0 flex-1 text-left group">
+                <span className="block text-sm font-semibold text-gray-900 truncate group-hover:underline">{m.name}</span>
+                <span className="block text-xs text-gray-700 leading-snug line-clamp-2">{headline}</span>
+                {sub && <span className="block text-xs text-gray-500 truncate mt-0.5">{sub}</span>}
+              </button>
+              <button type="button" onClick={go}
+                className="flex-shrink-0 inline-flex items-center gap-1 rounded-full border border-pink-600 text-pink-700 hover:bg-pink-50 hover:ring-1 hover:ring-pink-600 px-4 py-1.5 text-sm font-semibold transition-colors">
+                View
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {recommended.length > 3 && (
+        <button type="button" onClick={() => setRecMore((x) => !x)}
+          className="w-full border-t border-gray-100 py-3 text-sm font-semibold text-gray-600 hover:bg-gray-50 hover:text-gray-900 inline-flex items-center justify-center gap-1.5">
+          {recMore ? 'Show less' : 'Show more'}
+          <svg className={`w-4 h-4 ${recMore ? '-rotate-90' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+        </button>
+      )}
+    </div>
+  ) : null;
 
   return (
     // LinkedIn-style feed: soft gray page, white cards, three centred columns on
@@ -1160,7 +1217,7 @@ const ProofWall = () => {
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              {visibleItems.map((a) => {
+              {visibleItems.map((a, idx) => {
                 const st = typeStyle[a.type] || typeStyle.update;
                 const celebrated = uid && (a.celebratedBy || []).includes(uid);
                 const count = a.celebrateCount || 0;
@@ -1171,7 +1228,9 @@ const ProofWall = () => {
                 const lp = a.type === 'lead' && a.projectId ? leadProjects[a.projectId] : null;
                 const ck = (fn) => clickThen(k, owner, fn);
                 return (
-                  <ViewBox key={a.id} id={`post-${a.id}`} statKey={k} me={me} ownerUid={owner} onView={() => addOne(k, 'views')} ready={statsReady.has(k)}
+                  <React.Fragment key={a.id}>
+                  {idx === 2 && recCard}
+                  <ViewBox id={`post-${a.id}`} statKey={k} me={me} ownerUid={owner} onView={() => addOne(k, 'views')} ready={statsReady.has(k)}
                     className={`${CARD} pt-3 px-4 pb-1 overflow-hidden scroll-mt-20`}>
                     {/* Header: icon + headline, side by side */}
                     <div className="flex items-start gap-2.5">
@@ -1317,7 +1376,7 @@ const ProofWall = () => {
                                 src={a.imageUrl}
                                 alt="update"
                                 onClick={ck(() => setLightbox(a.imageUrl))}
-                                className="block -mx-4 mt-3 w-[calc(100%+2rem)] max-w-none h-auto max-h-[75vh] object-cover bg-gray-100 cursor-zoom-in hover:opacity-95 transition-opacity"
+                                className="block -mx-4 mt-3 w-[calc(100%+2rem)] max-w-none h-auto max-h-[80vh] object-contain bg-gray-100 cursor-zoom-in hover:opacity-95 transition-opacity"
                                 loading="lazy"
                               />
                             )}
@@ -1417,8 +1476,10 @@ const ProofWall = () => {
                       )}
                     </div>
                   </ViewBox>
+                  </React.Fragment>
                 );
               })}
+              {visibleItems.length < 3 && recCard}
             </div>
           )}
         </>
@@ -1456,7 +1517,7 @@ const ProofWall = () => {
 
     {/* Side panel (wide screens) */}
     <aside className="hidden xl:block sticky top-24 space-y-2">
-      {/* Open projects (members) / Top talent (companies): a plain list, like LinkedIn News */}
+      {/* Open projects: a plain list, like LinkedIn News */}
       {!myData?.isCompany && openProjects.length > 0 && (
         <div className={`${CARD} pt-3 pb-2`}>
           <p className="px-4 font-bold text-gray-900">Open projects</p>
@@ -1479,37 +1540,6 @@ const ProofWall = () => {
             ))}
           </ul>
           <button type="button" onClick={() => setFilter('open')} className="mx-4 mt-1 text-sm font-semibold text-gray-600 hover:text-gray-900 hover:underline">
-            Show all
-          </button>
-        </div>
-      )}
-      {myData?.isCompany && talent.length > 0 && (
-        <div className={`${CARD} pt-3 pb-2`}>
-          <p className="px-4 font-bold text-gray-900">Top talent</p>
-          <ul className="mt-1">
-            {talent.slice(0, 4).map((m) => (
-              <li key={m.uid}>
-                <button
-                  type="button"
-                  onClick={clickThen(statKey('t', m.uid), m.uid, () => navigate(`/profile/${m.uid}`))}
-                  className="w-full flex items-center gap-2.5 text-left px-4 py-1.5 hover:bg-gray-50 group"
-                >
-                  {m.photoURL ? (
-                    <img src={m.photoURL} alt="" className="w-8 h-8 rounded-full object-cover flex-shrink-0" />
-                  ) : (
-                    <span className="w-8 h-8 rounded-full bg-pink-600 text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
-                      {(m.name || 'M').charAt(0).toUpperCase()}
-                    </span>
-                  )}
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-gray-900 truncate group-hover:underline">{m.name}</span>
-                    {m.badgeName && <span className="block text-xs text-gray-500 truncate">{m.badgeName}</span>}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <button type="button" onClick={() => setFilter('talent')} className="mx-4 mt-1 text-sm font-semibold text-gray-600 hover:text-gray-900 hover:underline">
             Show all
           </button>
         </div>
