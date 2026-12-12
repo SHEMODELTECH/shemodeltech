@@ -234,16 +234,66 @@ const AppLayout = ({ children, flush = false }) => {
   const hideSidebar = location.pathname === '/community' || location.pathname.startsWith('/community/');
 
   return (
-    <div className="min-h-screen flex bg-white">
+    <div className="min-h-screen flex flex-col bg-white">
       <AgeCheck />
-      {/* Sidebar. On desktop it is sticky and exactly one screen tall, so the
-          logo row stays pinned at the top next to the sticky top bar on every
-          page (the two read as one header). The nav list scrolls on its own
-          if it is taller than the screen. On phones it is the slide-in drawer. */}
+      {/* Top bar - one full-width sticky header on every page: logo (desktop),
+          search, then the icons on the right. On phones the logo lives in the
+          slide-in menu, so the bar is menu button, search, icons. */}
+      <header className="print:hidden sticky top-0 z-30 h-16 sm:h-[72px] flex items-center gap-2 sm:gap-4 px-2 sm:px-4 border-b border-gray-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 lg:px-5">
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {!hideSidebar && (
+          <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-lg hover:bg-gray-100 min-h-[60px] min-w-[44px] flex items-center justify-center flex-shrink-0">
+            <svg className="w-7 h-7 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+          )}
+          {/* Same full She Model Tech wordmark as the public Navbar */}
+          <Link to="/dashboard" className="hidden lg:block flex-shrink-0">
+            <img src="/Images/she-model-tech-logo.png" alt="She Model Tech" className="h-12 w-auto" />
+          </Link>
+        </div>
+
+        {/* Global search bar - LinkedIn-style pill with a bold magnifier on
+            the left. This is the only search entry point (it was removed from
+            the sidebar and the mobile bottom bar). On desktop it sits right beside
+            the logo at a short, LinkedIn-like width (280px), and the spacer below
+            pushes the icons flush right. On phones it fills the space between the
+            menu button and the icons. */}
+        <form onSubmit={handleSearchSubmit} role="search" className="flex-1 w-full min-w-0 lg:flex-none lg:w-[280px]">
+          <div className="relative">
+            <svg className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="I'm looking for…"
+              aria-label="Search"
+              className="w-full h-10 sm:h-11 pl-11 pr-4 text-sm rounded-full bg-gray-100 border border-gray-300 text-gray-900 placeholder-gray-500 focus:bg-white focus:border-gray-400 focus:ring-2 focus:ring-gray-200 focus:outline-none transition-colors"
+            />
+          </div>
+        </form>
+
+        {/* Desktop-only spacer: pushes the icon group to the far right so the
+            account/notification icons anchor to the top-right corner instead of
+            floating in the middle. On mobile there's no spare width, so it's off. */}
+        <div className="hidden lg:block flex-1" />
+
+        {/* Proof Wall, Messaging, Notifications, Me: the same on every page.
+            On phones Messaging lives in the bottom bar instead. */}
+        <TopBarIcons unreadMessages={unreadMessages} unreadNotifications={unreadNotifications} messagesOnMobile={false} className="flex-shrink-0 pr-1 lg:pr-0" />
+      </header>
+
+      <div className="flex flex-1">
+      {/* Sidebar. On desktop it sits under the top bar, sticky, one screen tall
+          minus the bar, and the nav scrolls on its own if it is long. On phones
+          it is the slide-in drawer with its own logo row. */}
       {!hideSidebar && (
-      <aside className={`print:hidden fixed inset-y-0 left-0 z-50 w-60 bg-white border-r border-gray-200 flex flex-col transform transition-transform duration-300 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:flex-shrink-0`}>
+      <aside className={`print:hidden fixed inset-y-0 left-0 z-50 w-60 bg-white border-r border-gray-200 flex flex-col transform transition-transform duration-300 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:sticky lg:top-[72px] lg:h-[calc(100vh-72px)] lg:flex-shrink-0`}>
         {/* Logo */}
-        <div className="flex items-center gap-2 px-5 h-16 sm:h-[72px] border-b border-gray-200">
+        <div className="flex-shrink-0 flex items-center gap-2 px-5 h-16 sm:h-[72px] border-b border-gray-200 lg:hidden">
           {/* Same full She Model Tech wordmark as the public Navbar */}
           <Link to="/dashboard" className="flex-shrink-0">
             <img src="/Images/she-model-tech-logo.png" alt="She Model Tech" className="h-11 sm:h-12 w-auto" />
@@ -369,46 +419,6 @@ const AppLayout = ({ children, flush = false }) => {
 
       {/* Main content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top bar - sticky, responsive */}
-        <header className="print:hidden sticky top-0 z-30 h-16 sm:h-[72px] flex lg:grid lg:grid-cols-[1fr_minmax(0,32rem)_1fr] items-center gap-2 sm:gap-4 px-2 sm:px-4 border-b border-gray-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 lg:px-6">
-          <div className="flex items-center gap-2 flex-shrink-0">
-            {!hideSidebar && (
-            <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-lg hover:bg-gray-100 min-h-[60px] min-w-[44px] flex items-center justify-center flex-shrink-0">
-              <svg className="w-7 h-7 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </button>
-            )}
-
-          </div>
-
-          {/* Global search bar - LinkedIn-style pill with a bold magnifier on
-              the left. This is the only search entry point (it was removed from
-              the sidebar and the mobile bottom bar). On desktop the header is a
-              3-column grid (1fr | up to 32rem | 1fr), so the search sits centered
-              in the top bar at a moderate width on every page, with the icons
-              anchored right. On phones it fills the space between the menu
-              button and the icons. */}
-          <form onSubmit={handleSearchSubmit} role="search" className="flex-1 w-full min-w-0 max-w-xl mx-auto lg:max-w-none">
-            <div className="relative">
-              <svg className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-              <input
-                type="search"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="I'm looking for…"
-                aria-label="Search"
-                className="w-full h-10 sm:h-11 pl-11 pr-4 text-sm rounded-full bg-gray-100 border border-gray-300 text-gray-900 placeholder-gray-500 focus:bg-white focus:border-gray-400 focus:ring-2 focus:ring-gray-200 focus:outline-none transition-colors"
-              />
-            </div>
-          </form>
-
-          {/* Proof Wall, Messaging, Notifications, Me: the same on every page.
-              On phones Messaging lives in the bottom bar instead. */}
-          <TopBarIcons unreadMessages={unreadMessages} unreadNotifications={unreadNotifications} messagesOnMobile={false} className="flex-shrink-0 pr-1 lg:pr-0 lg:justify-self-end" />
-        </header>
 
         {/* Page content */}
         <main className={flush ? 'flex-1 min-w-0 pb-24 lg:pb-0' : 'flex-1 min-w-0 px-4 pt-4 pb-24 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8 lg:pb-8'}>
@@ -416,6 +426,7 @@ const AppLayout = ({ children, flush = false }) => {
           <EmailConfirmBanner className={flush ? 'mx-4 mt-4 sm:mx-6 lg:mx-8' : ''} />
           {children}
         </main>
+      </div>
       </div>
 
       {/* Mobile bottom navigation - phones/handheld only. Big, evenly spaced,
