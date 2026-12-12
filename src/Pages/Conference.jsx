@@ -120,9 +120,7 @@ const Conference = () => {
       <Navbar />
       <main className="flex-1">
         {/* Hero */}
-        <section className="relative overflow-hidden bg-pink-50 text-gray-900">
-          <div aria-hidden="true" className="absolute -right-40 -top-40 w-[34rem] h-[34rem] rounded-full border-[56px] border-pink-200/60" />
-          <div aria-hidden="true" className="absolute -left-24 bottom-[-10rem] w-80 h-80 rounded-full bg-pink-200/50 blur-3xl" />
+        <section className="relative bg-white text-gray-900 border-b border-gray-200">
           <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-24 pb-16 sm:pb-20 text-center">
             <p className="text-pink-600 text-sm font-semibold uppercase tracking-[0.2em]">She Model Tech Conference</p>
             <h1 className="mt-4 text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.05]">
@@ -132,8 +130,8 @@ const Conference = () => {
               A yearly conference for women building careers in tech. Come to learn, connect, and leave ready for your next step.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3 text-sm">
-              <span className="bg-white border border-pink-100 rounded-full px-4 py-2"><span className="text-gray-500">Date:</span> <b>{c.dateText || TBA}</b></span>
-              <span className="bg-white border border-pink-100 rounded-full px-4 py-2"><span className="text-gray-500">Venue:</span> <b>{c.venue || TBA}</b></span>
+              <span className="bg-white border border-gray-200 rounded-full px-4 py-2"><span className="text-gray-500">Date:</span> <b>{c.dateText || TBA}</b></span>
+              <span className="bg-white border border-gray-200 rounded-full px-4 py-2"><span className="text-gray-500">Venue:</span> <b>{c.venue || TBA}</b></span>
               <span className="bg-pink-600 text-white rounded-full px-4 py-2 font-semibold">Free for members</span>
             </div>
             <div className="mt-10">{conf ? <RegisterCta conf={c} /> : <div className="h-14" />}</div>
@@ -161,7 +159,7 @@ const Conference = () => {
         </section>
 
         {/* Speakers */}
-        <section className="py-16 sm:py-24 bg-gray-50 border-y border-gray-200">
+        <section className="py-16 sm:py-24 border-t border-gray-200">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mb-12">
               <p className="text-pink-600 text-sm font-semibold uppercase tracking-widest mb-3">Speakers</p>
@@ -228,7 +226,7 @@ const Conference = () => {
         </section>
 
         {/* Partner with us: conference packages, and judges */}
-        <section id="partner" className="py-16 sm:py-24 bg-pink-50 border-t border-pink-100 text-gray-900 scroll-mt-20">
+        <section id="partner" className="py-16 sm:py-24 bg-white border-t border-gray-200 text-gray-900 scroll-mt-20">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mb-12">
               <p className="text-pink-600 text-sm font-semibold uppercase tracking-widest mb-3">Partner with us</p>
@@ -237,7 +235,7 @@ const Conference = () => {
             </div>
             <div className="grid sm:grid-cols-2 gap-5">
               {PARTNER_PACKAGES.map(([t, d]) => (
-                <div key={t} className="rounded-2xl bg-white border border-pink-100 p-6">
+                <div key={t} className="rounded-2xl bg-white border border-gray-200 p-6">
                   <h3 className="text-lg font-bold">{t}</h3>
                   <p className="mt-2 text-sm text-gray-600 leading-relaxed">{d}</p>
                 </div>
@@ -259,7 +257,7 @@ const Conference = () => {
         </section>
 
         {/* Questions */}
-        <section className="py-16 sm:py-20 bg-gray-50 border-t border-gray-200">
+        <section className="py-16 sm:py-20 border-t border-gray-200">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 text-center mb-8">Questions</h2>
             <div className="grid gap-3 md:grid-cols-2 items-start">
@@ -282,7 +280,7 @@ const Conference = () => {
         </section>
 
         {/* Closing */}
-        <section className="bg-pink-50 border-t border-pink-100 text-gray-900 py-16 sm:py-20">
+        <section className="bg-white border-t border-gray-200 text-gray-900 py-16 sm:py-20">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center">
             <h2 className="text-3xl sm:text-4xl font-extrabold">Be in the room.</h2>
             <p className="mt-4 text-gray-600 text-lg">Learn from people building in tech, meet your community, and take your next step.</p>
