@@ -78,7 +78,7 @@ const ShareButtons = ({ url, text, title = 'She Model Tech', compact = false }) 
 };
 
 // A small "Share" button that opens the options in a dialog (for cards).
-export const ShareDialogButton = ({ url, text, title, label = 'Share', className = '' }) => {
+export const ShareDialogButton = ({ url, text, title, label = 'Share', className = '', icon = null }) => {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -88,7 +88,7 @@ export const ShareDialogButton = ({ url, text, title, label = 'Share', className
         className={className || 'inline-flex items-center gap-1 text-sm font-semibold text-gray-700 border border-gray-300 bg-white px-3 py-1.5 rounded-lg hover:bg-gray-50'}
         aria-label={`Share ${title}`}
       >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v14" /></svg>
+        {icon || <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v14" /></svg>}
         {label}
       </button>
       {/* Drawn above the whole page (not inside the card), so a card that moves

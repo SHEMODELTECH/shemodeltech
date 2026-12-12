@@ -9,16 +9,21 @@ import React, { useRef } from 'react';
 import { REACTIONS } from '../utils/updateSocial';
 import { compact } from '../utils/wallStats';
 
+// Simple outline icons in the style of a social feed (our own drawings).
 const ICONS = {
-  like: 'M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5',
-  comment: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
-  repost: 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15',
-  send: 'M12 19l9 2-9-18-9 18 9-2zm0 0v-8',
+  // thumbs up
+  like: 'M7.5 10.5v9M7.5 10.5H4.75a.75.75 0 00-.75.75v7.5c0 .41.34.75.75.75H7.5m0-9l3.6-6.3a1.6 1.6 0 012.96 1.1L13.4 9h5.2a1.9 1.9 0 011.86 2.3l-1.4 6.5a2.6 2.6 0 01-2.54 2.2H7.5',
+  // speech bubble
+  comment: 'M20.25 11.6c0 4.2-3.69 7.4-8.25 7.4-1.2 0-2.34-.22-3.37-.62L4 19.75l1.35-3.6A7.04 7.04 0 013.75 11.6c0-4.2 3.69-7.6 8.25-7.6s8.25 3.4 8.25 7.6z',
+  // two arrows in a loop
+  repost: 'M17 3.75l3 3-3 3M20 6.75H8.25A3.25 3.25 0 005 10v1.25M7 20.25l-3-3 3-3M4 17.25h11.75A3.25 3.25 0 0019 14v-1.25',
+  // paper plane
+  send: 'M21 3L10.2 13.8M21 3l-6.6 18-4.2-7.2L3 9.6 21 3z',
 };
 
 const Icon = ({ d, className = 'w-5 h-5' }) => (
   <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={d} />
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d={d} />
   </svg>
 );
 
@@ -31,16 +36,16 @@ const Count = ({ n }) => (n > 0 ? <span>{compact(n)}</span> : null);
  * onReact(emoji): set/clear my reaction · picker / setPicker: picker open state
  * comments: number, or null to hide the Comment button · onComment
  * reposts: number · onRepost · send: a custom node (e.g. the share dialog) or onSend
- * onWho: open "who reacted"
+ * onWho: open "who reacted" · me: { name, photoURL } for the avatar on the left
  */
-const FeedActionRow = ({ mine, reactions = {}, onReact, picker, setPicker, comments = null, onComment, reposts = 0, onRepost, send, onSend, onWho }) => {
+const FeedActionRow = ({ me, mine, reactions = {}, onReact, picker, setPicker, comments = null, onComment, reposts = 0, onRepost, send, onSend, onWho }) => {
   const all = Object.values(reactions);
   const top = [...new Set(all)].slice(0, 3);
   const pressTimer = useRef(null);
   const likeLabel = mine ? REACTIONS.find(([e]) => e === mine)?.[1] || 'Liked' : 'Like';
 
   return (
-    <div className="relative flex items-center border-t border-gray-100 -mx-2 px-0.5 py-0.5">
+    <div className="relative flex items-center gap-0.5 -mx-2 px-0.5 py-1">
       {picker && (
         <div className="absolute bottom-full left-0 mb-1 flex gap-1 bg-white border border-gray-200 shadow-lg rounded-full px-2 py-1 z-10" role="menu">
           {REACTIONS.map(([e, l]) => (
@@ -48,6 +53,19 @@ const FeedActionRow = ({ mine, reactions = {}, onReact, picker, setPicker, comme
           ))}
         </div>
       )}
+
+      {/* Your avatar with a small caret: opens the reaction picker */}
+      <button type="button" onClick={() => setPicker((p) => !p)} aria-label="Choose a reaction" aria-expanded={!!picker}
+        className="inline-flex items-center gap-0.5 pl-1.5 pr-1 py-1.5 rounded-md text-gray-600 hover:bg-gray-100">
+        {me?.photoURL ? (
+          <img src={me.photoURL} alt="" className="w-6 h-6 rounded-full object-cover" />
+        ) : (
+          <span className="w-6 h-6 rounded-full bg-pink-600 text-white text-[11px] font-bold flex items-center justify-center" aria-hidden="true">
+            {(me?.name || '?').charAt(0).toUpperCase()}
+          </span>
+        )}
+        <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7l5 6 5-6H5z" /></svg>
+      </button>
 
       {/* Like: tap to like (or undo), hold / right click or use the arrow to pick a reaction */}
       <button
@@ -63,10 +81,6 @@ const FeedActionRow = ({ mine, reactions = {}, onReact, picker, setPicker, comme
         {mine ? <span className="text-lg leading-none" aria-hidden="true">{mine}</span> : <Icon d={ICONS.like} />}
         <Count n={all.length} />
       </button>
-      <button type="button" onClick={() => setPicker((p) => !p)} aria-label="Choose a reaction" aria-expanded={!!picker}
-        className="-ml-1 px-1 py-2 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100">
-        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" /></svg>
-      </button>
 
       {comments !== null && (
         <button type="button" onClick={onComment} aria-label="Comment" title="Comment" className={ROW_BTN}>
@@ -78,7 +92,7 @@ const FeedActionRow = ({ mine, reactions = {}, onReact, picker, setPicker, comme
       </button>
       {send || (
         <button type="button" onClick={onSend} aria-label="Send" title="Send" className={ROW_BTN}>
-          <Icon d={ICONS.send} className="w-5 h-5 rotate-90" />
+          <Icon d={ICONS.send} />
         </button>
       )}
 
@@ -95,6 +109,6 @@ const FeedActionRow = ({ mine, reactions = {}, onReact, picker, setPicker, comme
   );
 };
 
-export const SEND_ICON = <Icon d={ICONS.send} className="w-5 h-5 rotate-90" />;
+export const SEND_ICON = <Icon d={ICONS.send} />;
 
 export default FeedActionRow;

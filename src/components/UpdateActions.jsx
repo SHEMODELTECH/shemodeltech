@@ -8,7 +8,7 @@ import CommentThread from './CommentThread';
 import { ShareDialogButton } from './ShareButtons';
 import ReactionsModal from './ReactionsModal';
 import { usePhotos } from '../hooks/usePhotos';
-import FeedActionRow, { ROW_BTN } from './FeedActionRow';
+import FeedActionRow, { ROW_BTN, SEND_ICON } from './FeedActionRow';
 
 const UpdateActions = ({ a, me, onChange }) => {
   const [picker, setPicker] = useState(false);
@@ -44,6 +44,7 @@ const UpdateActions = ({ a, me, onChange }) => {
   return (
     <div className="mt-1">
       <FeedActionRow
+        me={me}
         mine={mine}
         reactions={a.reactions}
         onReact={react}
@@ -60,6 +61,7 @@ const UpdateActions = ({ a, me, onChange }) => {
             text={`${a.actorName || 'A member'} on She Model Tech: ${String(a.text || '').replace(/\s+/g, ' ').slice(0, 120)}`}
             title={a.projectTitle ? `${a.projectTitle} on She Model Tech` : 'An update on She Model Tech'}
             label=""
+            icon={SEND_ICON}
             className={ROW_BTN}
           />
         )}

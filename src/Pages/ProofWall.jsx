@@ -25,7 +25,7 @@ import UpdateActions from '../components/UpdateActions';
 import FeaturedMentor from '../components/FeaturedMentor';
 import EmojiPicker from '../components/EmojiPicker';
 import ReportButton from '../components/ReportButton';
-import WallActions, { WallStats, useWallView } from '../components/WallActions';
+import WallActions, { useWallView } from '../components/WallActions';
 import { loadStats, recordClick, statKey } from '../utils/wallStats';
 import { isConfirmEmailError, writeErrorMessage } from '../utils/emailVerification';
 import { formatTimeline, industryLabel, levelLabel, roleNames, skillTrackLabel } from '../utils/projectLabels';
@@ -1102,7 +1102,6 @@ const ProofWall = () => {
                       onClick={m.badgeProjectId ? clickThen(k, m.uid, () => navigate(`/projects/${m.badgeProjectId}`)) : undefined}
                     />
                   )}
-                  <WallStats stats={stats[k]} className="mt-3" />
                   {me && (
                     <WallActions
                       card={{ key: k, kind: 'talent', headline: `${m.name}${m.badgeName ? ` · ${m.badgeName}` : ''}`, text: [m.specialization, m.badgeProjectTitle && `Earned on ${m.badgeProjectTitle}`].filter(Boolean).join(' · '), link: profile || '/proof-wall', ownerUid: m.uid, what: 'your Top Talent card', actorId: m.uid, actorName: m.name }}
@@ -1167,7 +1166,6 @@ const ProofWall = () => {
                   </div>
                   <MoreText text={projectBriefText(p)} className="mt-2" />
                   <PreviewStrip title={title} sub={projectFacts(p) || 'Open project'} onClick={go} action="Join" />
-                  <WallStats stats={stats[k]} className="mt-3" />
                   {me && (
                     <WallActions
                       card={{ key: k, kind: 'project', headline: `${title} is looking for collaborators`, text: projectBriefText(p).slice(0, 300), link: `/projects/${p.id}`, ownerUid: p.submitterId, what: `your project ${title}`, projectTitle: title }}
@@ -1435,7 +1433,6 @@ const ProofWall = () => {
                         />
                       )}
 
-                      {!isEditing && <WallStats stats={stats[k]} className="mt-2" />}
 
                       {/* Everything except updates: React, Repost, Send (no comments). */}
                       {!isEditing && a.type !== 'update' && me && (
