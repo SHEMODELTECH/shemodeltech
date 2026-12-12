@@ -236,9 +236,12 @@ const AppLayout = ({ children, flush = false }) => {
   return (
     <div className="min-h-screen flex bg-white">
       <AgeCheck />
-      {/* Sidebar */}
+      {/* Sidebar. On desktop it is sticky and exactly one screen tall, so the
+          logo row stays pinned at the top next to the sticky top bar on every
+          page (the two read as one header). The nav list scrolls on its own
+          if it is taller than the screen. On phones it is the slide-in drawer. */}
       {!hideSidebar && (
-      <aside className={`print:hidden fixed inset-y-0 left-0 z-50 w-60 bg-white border-r border-gray-200 flex flex-col transform transition-transform duration-300 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:static lg:inset-0`}>
+      <aside className={`print:hidden fixed inset-y-0 left-0 z-50 w-60 bg-white border-r border-gray-200 flex flex-col transform transition-transform duration-300 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:flex-shrink-0`}>
         {/* Logo */}
         <div className="flex items-center gap-2 px-5 h-16 sm:h-[72px] border-b border-gray-200">
           {/* Same full She Model Tech wordmark as the public Navbar */}
