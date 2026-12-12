@@ -368,9 +368,12 @@ function App() {
                 <Route
                   path="/proof-wall"
                   element={
-                    <SidebarRoute>
-                      <ProofWall />
-                    </SidebarRoute>
+                    // flush: the Proof Wall paints its own LinkedIn-style gray page.
+                    <BasicProtectedRoute>
+                      <AppShell flush>
+                        <ProofWall />
+                      </AppShell>
+                    </BasicProtectedRoute>
                   }
                 />
                 <Route path="/community/submit" element={<Navigate to="/proof-wall" replace />} />

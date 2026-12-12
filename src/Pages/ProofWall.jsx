@@ -82,6 +82,13 @@ const typeStyle = {
 // Render the headline sentence for each event type.
 // Headlines are clickable: the person opens her profile, the project opens its
 // page, and a badge explains how badges work.
+// LinkedIn-style card: white, hairline border, small radius. Edge to edge on
+// phones (no side borders or corners), rounded from small tablets up.
+const CARD = 'bg-white border-y sm:border border-gray-200 sm:rounded-lg shadow-[0_1px_2px_rgba(0,0,0,0.04)]';
+const SKILL_TRACKS = {
+  TechDev: 'Development', TechQA: 'Quality Assurance', TechPO: 'Product / Project Owner', TechMO: 'Product / Project Owner',
+  TechArchs: 'Architecture', TechLeads: 'Leadership', TechGuard: 'Cybersecurity',
+};
 const linkCls = 'font-semibold text-gray-900 hover:text-pink-700 hover:underline';
 const renderHeadline = (a, go = {}) => {
   const name = go.profile ? (
@@ -217,43 +224,6 @@ const ProofWall = () => {
   const { currentUser } = useAuth();
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
-  // Line the feed up under the top search bar so it starts where the search
-  // bar starts (laptop widths; phones use the full width).
-  const wallRef = useRef(null);
-  const feedRef = useRef(null);
-  const [wallShift, setWallShift] = useState(null);
-  const [wallMax, setWallMax] = useState(null);
-  useEffect(() => {
-    const align = () => {
-      const search = document.querySelector('form[role="search"]');
-      const wall = wallRef.current;
-      const feed = feedRef.current;
-      if (!search || !wall || !feed || window.innerWidth < 1024) { setWallShift(null); setWallMax(null); return; }
-      // Measure the page's content area (inside its padding), which is what the margin moves within.
-      const box = wall.parentElement.getBoundingClientRect();
-      const cs = getComputedStyle(wall.parentElement);
-      const padL = parseFloat(cs.paddingLeft) || 0;
-      const padR = parseFloat(cs.paddingRight) || 0;
-      const parent = { left: box.left + padL, width: box.width - padL - padR };
-      const s = search.getBoundingClientRect();
-      const wallRect = wall.getBoundingClientRect();
-      const feedRect = feed.getBoundingClientRect();
-      const feedOffset = feedRect.left - wallRect.left; // where the feed sits inside the wall
-      const desiredFeedLeft = s.left; // the feed starts where the search bar starts
-      // The feed is as wide as the search bar, so it ends where the search bar ends
-      // (on wide screens the side column and its gap sit beside it).
-      const side = feed.nextElementSibling; // the side column (wide screens only)
-      const sideW = window.innerWidth >= 1280 && side ? side.getBoundingClientRect().width + (parseFloat(getComputedStyle(wall).columnGap) || 0) : 0;
-      const target = Math.min(parent.width, s.width + sideW);
-      setWallMax(target);
-      const maxShift = Math.max(0, parent.width - target);
-      setWallShift(Math.min(maxShift, Math.max(0, desiredFeedLeft - feedOffset - parent.left)));
-    };
-    align();
-    window.addEventListener('resize', align);
-    const t = setTimeout(align, 300); // after fonts and the sidebar settle
-    return () => { window.removeEventListener('resize', align); clearTimeout(t); };
-  }, []);
   // Opened from a shared link (?post=ID): scroll to that update once it loads.
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get('post');
@@ -707,61 +677,100 @@ const ProofWall = () => {
     setUpdateImage({ file, preview: URL.createObjectURL(file) });
   };
 
-  return (
-    // Feed plus a side panel on wide screens (like LinkedIn), so the page sits
-    // balanced in the space instead of a narrow column floating off-centre.
-    <div ref={wallRef} style={wallShift != null ? { marginLeft: wallShift, marginRight: 0, maxWidth: wallMax || undefined } : undefined} className="w-full max-w-[600px] xl:max-w-[880px] mx-auto xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-6 xl:items-start">
-    {/* LinkedIn-like width: a narrower feed with the side panel close beside it,
-        and open space on both sides on wide screens. */}
-    <div ref={feedRef} className="w-full max-w-[600px] mx-auto lg:max-w-none">
-      {/* Header: title + a filter dropdown (like a social feed's "Sort by") */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Proof Wall</h1>
-        <label className="flex items-center gap-2 text-sm text-gray-600">
-          <span className="hidden sm:inline">Show</span>
-          <select
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            aria-label="Filter the Proof Wall"
-            className="h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-pink-500"
-          >
-            {filtersFor(myData?.isCompany).map((f) => (
-              <option key={f.id} value={f.id}>{f.label}</option>
-            ))}
-          </select>
-        </label>
-      </div>
+  // Left-column profile card details (LinkedIn-style "me" card).
+  const myName = myData?.displayName || currentUser?.displayName || 'Member';
+  const myPhoto = myData?.photoURL || currentUser?.photoURL || null;
+  const myHeadline = myData?.isCompany
+    ? (myData?.companyName || 'Company account')
+    : [SKILL_TRACKS[myData?.primarySkillTrack] || myData?.primarySkillTrack, myData?.specialization].filter(Boolean).join(' · ');
+  const myPlace = [myData?.city, myData?.country].filter(Boolean).join(', ');
+  const myBadges = Math.max(
+    Array.isArray(myData?.badges) ? myData.badges.length : 0,
+    Number(myData?.totalBadges) || 0,
+  );
+  const avatar = (size) => (myPhoto ? (
+    <img src={myPhoto} alt="" className={`${size} rounded-full object-cover flex-shrink-0`} />
+  ) : (
+    <span className={`${size} rounded-full bg-pink-600 text-white font-bold flex items-center justify-center flex-shrink-0`} aria-hidden="true">
+      {(myName || currentUser?.email || '?')[0].toUpperCase()}
+    </span>
+  ));
 
+  return (
+    // LinkedIn-style feed: soft gray page, white cards, three centred columns on
+    // wide screens (profile | feed | info), two on laptops, one on phones.
+    <div className="bg-[#f4f2ee] min-h-[calc(100vh-4rem)] sm:min-h-[calc(100vh-72px)] py-2 sm:py-6 sm:px-4 lg:px-6">
+    <h1 className="sr-only">Proof Wall</h1>
+    <div className="w-full max-w-[576px] xl:max-w-[880px] 2xl:max-w-[1128px] mx-auto xl:grid xl:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[225px_minmax(0,1fr)_300px] xl:gap-6 xl:items-start">
+
+    {/* Left: your profile card + shortcuts (wide screens) */}
+    <aside className="hidden 2xl:block sticky top-24 space-y-2">
+      <div className={`${CARD} overflow-hidden`}>
+        <div className="h-14 bg-gradient-to-r from-pink-600 via-fuchsia-600 to-purple-700" />
+        <div className="px-4 pb-4 -mt-9">
+          <button type="button" onClick={() => uid && navigate(`/profile/${uid}`)} className="rounded-full ring-4 ring-white block" aria-label="View your profile">
+            {avatar('w-[72px] h-[72px] text-2xl')}
+          </button>
+          <button type="button" onClick={() => uid && navigate(`/profile/${uid}`)} className="block mt-2 text-left text-lg font-bold text-gray-900 leading-tight hover:underline">
+            {myName}
+          </button>
+          {myHeadline && <p className="text-xs text-gray-700 mt-1 leading-snug">{myHeadline}</p>}
+          {myPlace && <p className="text-xs text-gray-500 mt-0.5">{myPlace}</p>}
+        </div>
+      </div>
+      <div className={`${CARD} py-2`}>
+        <button type="button" onClick={() => navigate('/badges')} className="w-full flex items-center justify-between px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50">
+          <span>Badges earned</span>
+          <span className="text-pink-700 text-sm font-bold">{myBadges}</span>
+        </button>
+        {uid && (
+          <button type="button" onClick={() => navigate(`/profile/${uid}`)} className="w-full flex items-center justify-between px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50">
+            <span>View my profile</span>
+            <span aria-hidden="true" className="text-gray-400">›</span>
+          </button>
+        )}
+      </div>
+      <div className={`${CARD} py-3`}>
+        <p className="px-4 pb-1 text-xs font-semibold text-gray-900">Shortcuts</p>
+        {[
+          ['/projects', 'Projects'],
+          ['/my-workspaces', 'My workspaces'],
+          ['/learning', 'Learning'],
+          ['/events', 'Events'],
+        ].filter(([path]) => !(myData?.isCompany && (path === '/my-workspaces' || path === '/learning'))).map(([path, label]) => (
+          <button key={path} type="button" onClick={() => navigate(path)} className="w-full text-left px-4 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 hover:text-pink-700">
+            {label}
+          </button>
+        ))}
+      </div>
+    </aside>
+
+    {/* Centre: the feed */}
+    <div className="w-full min-w-0">
       {/* Start a post (shown by default, like LinkedIn) */}
       {!showCompose && (
-        <div className="bg-white border border-gray-200 rounded-xl p-4 mb-5 shadow-sm">
-          <div className="flex items-center gap-3">
-            {myData?.photoURL || currentUser?.photoURL ? (
-              <img src={myData?.photoURL || currentUser?.photoURL} alt="" className="w-12 h-12 rounded-full object-cover flex-shrink-0" />
-            ) : (
-              <span className="w-12 h-12 rounded-full bg-pink-600 text-white font-bold flex items-center justify-center flex-shrink-0" aria-hidden="true">
-                {(myData?.displayName || currentUser?.email || '?')[0].toUpperCase()}
-              </span>
-            )}
+        <div className={`${CARD} px-4 pt-3 pb-1 mb-2`}>
+          <div className="flex items-center gap-2">
+            {avatar('w-12 h-12')}
             <button
               onClick={() => openCompose()}
-              className="flex-1 text-left rounded-full border border-gray-300 hover:bg-gray-50 px-5 py-3 text-sm font-semibold text-gray-600"
+              className="flex-1 text-left rounded-full border border-gray-400 hover:bg-gray-100 px-4 h-12 text-sm font-semibold text-gray-600 transition-colors"
             >
               {myData?.isCompany ? 'Share a company update' : 'Share a project update'}
             </button>
           </div>
-          <div className="grid grid-cols-3 gap-1 mt-3">
+          <div className="flex justify-around mt-1">
             {[
               ['photo', 'Photo', 'text-pink-600', 'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z'],
               ['link', 'Link', 'text-gray-900', 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1'],
-              ['write', myData?.isCompany ? 'Update' : 'Progress', 'text-pink-500', 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z'],
+              ['write', myData?.isCompany ? 'Update' : 'Progress', 'text-pink-600', 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z'],
             ].map(([k, label, color, d]) => (
               <button
                 key={k}
                 onClick={() => openCompose(k)}
-                className="flex items-center justify-center gap-2 py-2 rounded-lg hover:bg-gray-100 text-sm font-semibold text-gray-700"
+                className="flex items-center justify-center gap-2 px-3 sm:px-4 py-3 rounded-md hover:bg-gray-100 text-sm font-semibold text-gray-600"
               >
-                <svg className={`w-5 h-5 ${color}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <svg className={`w-6 h-6 ${color}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} />
                 </svg>
                 {label}
@@ -773,7 +782,7 @@ const ProofWall = () => {
 
       {/* Composer (work-focused, not personal) */}
       {showCompose && (
-        <div className="bg-white border border-gray-200 rounded-xl p-4 mb-5 space-y-3 shadow-sm">
+        <div className={`${CARD} p-4 mb-2 space-y-3`}>
           <div className="flex items-center gap-3">
             {myData?.photoURL || currentUser?.photoURL ? (
               <img src={myData?.photoURL || currentUser?.photoURL} alt="" className="w-10 h-10 rounded-full object-cover" />
@@ -899,6 +908,24 @@ const ProofWall = () => {
         </div>
       )}
 
+      {/* "Sort by"-style filter: a thin divider with a compact dropdown */}
+      <div className="flex items-center gap-2 px-3 sm:px-0 mb-2">
+        <hr className="flex-1 border-gray-300" />
+        <label className="flex items-center gap-1 text-xs text-gray-600">
+          <span>Show:</span>
+          <select
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            aria-label="Filter the Proof Wall"
+            className="bg-transparent border-0 p-0 pr-5 text-xs font-semibold text-gray-900 focus:outline-none focus:ring-0 cursor-pointer"
+          >
+            {filtersFor(myData?.isCompany).map((f) => (
+              <option key={f.id} value={f.id}>{f.label}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+
       {/* Wall */}
       {filter === 'talent' && myData?.isCompany ? (
         loadingTalent ? (
@@ -926,14 +953,14 @@ const ProofWall = () => {
             <p className="text-gray-500 text-sm mt-1">Members who earn badges will appear here.</p>
           </div>
         ) : (
-          <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col gap-2">
             {talent.map((m) => {
               const k = statKey('t', m.uid);
               const profile = m.uid ? `/profile/${m.uid}` : null;
               const facts = [m.track, m.level].filter(Boolean);
               return (
                 <ViewBox key={m.uid} statKey={k} me={me} ownerUid={m.uid} onView={() => addOne(k, 'views')} ready={statsReady.has(k)}
-                  className="bg-white border border-gray-200 rounded-xl p-4">
+                  className={`${CARD} p-4`}>
                   <div className="flex items-start gap-3.5">
                     {m.photoURL ? (
                       <img src={m.photoURL} alt={m.name} loading="lazy"
@@ -1018,14 +1045,14 @@ const ProofWall = () => {
             </p>
           </div>
         ) : (
-          <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col gap-2">
             {openProjects.map((p) => {
               const k = statKey('p', p.id);
               const title = p.projectTitle || p.title || 'Untitled project';
               const go = clickThen(k, p.submitterId, () => navigate(`/projects/${p.id}`));
               return (
                 <ViewBox key={p.id} statKey={k} me={me} ownerUid={p.submitterId} onView={() => addOne(k, 'views')} ready={statsReady.has(k)}
-                  className="bg-white border border-gray-200 rounded-xl p-4">
+                  className={`${CARD} p-4`}>
                   <div className="flex items-start justify-between gap-3">
                     <h3 className="min-w-0 text-sm font-bold text-gray-900">
                       <button type="button" onClick={go} className="text-left hover:text-pink-700 hover:underline">{title}</button>
@@ -1057,7 +1084,7 @@ const ProofWall = () => {
         <>
           {/* All Activity extras: open projects (individuals) / top talent (companies) */}
           {filter === 'all' && openProjects.length > 0 && (
-            <div className="bg-pink-50 border border-pink-100 rounded-xl p-4 mb-3">
+            <div className={`${CARD} p-4 mb-2`}>
               <div className="flex items-center justify-between mb-2">
                 <p className="text-pink-700 text-xs font-bold uppercase tracking-wide">
                   Open projects
@@ -1092,7 +1119,7 @@ const ProofWall = () => {
             </div>
           )}
           {filter === 'all' && myData?.isCompany && talent.length > 0 && (
-            <div className="bg-pink-50 border border-pink-100 rounded-xl p-4 mb-3">
+            <div className={`${CARD} p-4 mb-2`}>
               <div className="flex items-center justify-between mb-2">
                 <p className="text-pink-700 text-xs font-bold uppercase tracking-wide">
                   Top talent
@@ -1173,7 +1200,7 @@ const ProofWall = () => {
               </p>
             </div>
           ) : (
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-2">
               {visibleItems.map((a) => {
                 const st = typeStyle[a.type] || typeStyle.update;
                 const celebrated = uid && (a.celebratedBy || []).includes(uid);
@@ -1186,9 +1213,9 @@ const ProofWall = () => {
                 const ck = (fn) => clickThen(k, owner, fn);
                 return (
                   <ViewBox key={a.id} id={`post-${a.id}`} statKey={k} me={me} ownerUid={owner} onView={() => addOne(k, 'views')} ready={statsReady.has(k)}
-                    className="bg-white border border-gray-200 rounded-xl p-4 overflow-hidden scroll-mt-20">
+                    className={`${CARD} pt-3 px-4 pb-1 overflow-hidden scroll-mt-20`}>
                     {/* Header: icon + headline, side by side */}
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-start gap-2.5">
                       {a.actorId ? (
                         (() => {
                           const p = posterInfo[a.actorId] || {};
@@ -1197,7 +1224,7 @@ const ProofWall = () => {
                             <button
                               type="button"
                               onClick={() => a.actorId && ck(() => navigate(`/profile/${a.actorId}`))()}
-                              className={`w-10 h-10 rounded-full flex-shrink-0 overflow-hidden ${a.actorId ? 'cursor-pointer hover:ring-2 hover:ring-pink-200 transition-all' : 'cursor-default'}`}
+                              className={`w-12 h-12 rounded-full flex-shrink-0 overflow-hidden ${a.actorId ? 'cursor-pointer hover:ring-2 hover:ring-pink-200 transition-all' : 'cursor-default'}`}
                               aria-label={
                                 p.email ? `View ${a.actorName || 'member'}'s profile` : undefined
                               }
@@ -1207,10 +1234,10 @@ const ProofWall = () => {
                                   src={p.photoURL}
                                   alt={a.actorName || 'member'}
                                   loading="lazy"
-                                  className="w-10 h-10 rounded-full object-cover border border-gray-200"
+                                  className="w-12 h-12 rounded-full object-cover border border-gray-200"
                                 />
                               ) : (
-                                <div className="w-10 h-10 rounded-full bg-pink-600 text-white flex items-center justify-center text-sm font-bold">
+                                <div className="w-12 h-12 rounded-full bg-pink-600 text-white flex items-center justify-center text-sm font-bold">
                                   {initial}
                                 </div>
                               )}
@@ -1219,7 +1246,7 @@ const ProofWall = () => {
                         })()
                       ) : (
                         <div
-                          className={`w-10 h-10 ${st.shape} ${st.bg} flex items-center justify-center flex-shrink-0`}
+                          className={`w-12 h-12 ${st.shape} ${st.bg} flex items-center justify-center flex-shrink-0`}
                         >
                           <svg
                             className={`w-5 h-5 ${st.fg}`}
@@ -1236,16 +1263,24 @@ const ProofWall = () => {
                           </svg>
                         </div>
                       )}
-                      <div className="min-w-0 flex-1 text-sm sm:text-[15px] text-gray-900 leading-snug">
+                      <div className="min-w-0 flex-1 text-sm text-gray-900 leading-snug pt-0.5">
                         {renderHeadline(a, {
                           profile: a.actorId ? ck(() => navigate(`/profile/${a.actorId}`)) : undefined,
                           project: a.projectId ? ck(() => navigate(`/projects/${a.projectId}`)) : undefined,
                           badges: ck(() => navigate('/badges')),
                         })}
+                        {/* Type and time sit under the name, like a social feed */}
+                        <div className="text-xs text-gray-500 mt-0.5 font-normal">
+                          {a.type === 'update'
+                            ? 'Project update'
+                            : a.type === 'lead' && a.actorId ? 'New lead' : ACTIVITY_TYPES[a.type]?.label || 'Activity'}
+                          {a.meta && a.type !== 'milestone' ? <> · {a.meta}</> : null}
+                          {a.createdAt ? <> · {fmtAgo(a.createdAt)}</> : null}
+                        </div>
                       </div>
                     </div>
                     {/* Body: full card width, below the header */}
-                    <div className="mt-3">
+                    <div className="mt-2">
                       {/* Inline edit mode (own updates only) */}
                       {isEditing ? (
                         <div className="mt-2 space-y-2">
@@ -1282,7 +1317,7 @@ const ProofWall = () => {
                         a.type === 'update' && (
                           <div className="mt-1.5">
                             {a.text && (
-                              <div className="text-sm text-gray-600 leading-relaxed">{a.text}</div>
+                              <div className="text-sm text-gray-900 leading-relaxed">{a.text}</div>
                             )}
 
                             {/* @mentions */}
@@ -1388,13 +1423,6 @@ const ProofWall = () => {
                         </button>
                       )}
 
-                      <div className="text-xs text-gray-400 mt-1.5">
-                        {a.type === 'update'
-                          ? 'Project update'
-                          : a.type === 'lead' && a.actorId ? 'New lead' : ACTIVITY_TYPES[a.type]?.label || 'Activity'}
-                        {a.meta && a.type !== 'milestone' ? <> · {a.meta}</> : null}
-                        {a.createdAt ? <> · {fmtAgo(a.createdAt)}</> : null}
-                      </div>
 
                       {!isEditing && <WallStats stats={stats[k]} className="mt-2" />}
 
@@ -1496,15 +1524,15 @@ const ProofWall = () => {
     </div>
 
     {/* Side panel (wide screens) */}
-    <aside className="hidden xl:block sticky top-24 space-y-4">
-      <div className="bg-white border border-gray-200 rounded-xl p-5">
+    <aside className="hidden xl:block sticky top-24 space-y-2">
+      <div className={`${CARD} p-4`}>
         <p className="font-bold text-gray-900">About the Proof Wall</p>
         <p className="text-sm text-gray-600 mt-2 leading-relaxed">
           Real updates from real work. Share progress on your projects, celebrate your team, and show what you can
           build.
         </p>
       </div>
-      <div className="bg-white border border-gray-200 rounded-xl p-5">
+      <div className={`${CARD} p-4`}>
         <p className="font-bold text-gray-900 mb-3">Keep building</p>
         <div className="space-y-2">
           <a href="/projects" className="block text-sm font-semibold text-pink-700 hover:underline">Find a project to join</a>
@@ -1514,6 +1542,7 @@ const ProofWall = () => {
       </div>
       <FeaturedMentor />
     </aside>
+    </div>
     </div>
   );
 };
