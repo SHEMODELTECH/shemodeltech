@@ -420,7 +420,7 @@ const LearningHome = ({ mine = false }) => {
 };
 
 export const LR_CSS = `
-.lr-hero { background: linear-gradient(180deg, #FDF2F7 0%, #FFFFFF 100%); border-bottom:1px solid #F5F5F5; }
+.lr-hero { background:#FFFFFF; border-bottom:1px solid #E5E5E5; }
 .lr-grid { display:grid; gap:1.25rem; grid-template-columns:1fr; }
 @media (min-width:560px) { .lr-grid { grid-template-columns:repeat(2, minmax(0,1fr)); } }
 @media (min-width:900px) { .lr-grid { grid-template-columns:repeat(3, minmax(0,1fr)); } }

@@ -416,7 +416,7 @@ const LearningCourse = ({ reading = false }) => {
 
   return (
     <LearningLayout accent={L}>
-      <section style={{ background: L.tint }} className="border-b border-gray-100">
+      <section className="bg-white border-b border-gray-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 box-content py-10 sm:py-14 grid lg:grid-cols-[minmax(0,1fr)_320px] gap-10 items-start">
           <div>
             <nav className="text-sm text-gray-600 mb-4" aria-label="Breadcrumb">
