@@ -36,11 +36,13 @@ const fmtAgo = (ts) => {
     const d = ts?.toDate ? ts.toDate() : ts ? new Date(ts) : null;
     if (!d) return '';
     const diff = (Date.now() - d.getTime()) / 1000;
+    // Short relative times, like a social feed: 5m, 3h, 2d, 5w, then 1y.
     if (diff < 60) return 'just now';
-    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-    if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
-    return d.toLocaleDateString();
+    if (diff < 3600) return `${Math.floor(diff / 60)}m`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
+    if (diff < 604800) return `${Math.floor(diff / 86400)}d`;
+    if (diff < 86400 * 365) return `${Math.floor(diff / 604800)}w`;
+    return `${Math.floor(diff / (86400 * 365))}y`;
   } catch {
     return '';
   }
